@@ -210,6 +210,16 @@
     try { if(view==="home") tg?.BackButton?.hide(); else tg?.BackButton?.show(); } catch {}
     window.scrollTo({top:0,behavior:"instant"});
   }
+  function focusPayoutSection(){
+    const panel=$("participant-finance-panel");
+    if(!panel || panel.hidden)return;
+    requestAnimationFrame(()=>{
+      if(participantView!=="profile" || panel.hidden)return;
+      panel.scrollIntoView({behavior:"smooth",block:"start"});
+      const request=$("finance-request-open");
+      (request.disabled?$("participant-finance-heading"):request).focus({preventScroll:true});
+    });
+  }
   function setParticipantTabsEnabled(enabled) {
     participantTabsEnabled=enabled;
     show("participant-nav",enabled);
@@ -227,7 +237,21 @@
   document.querySelectorAll("[data-view],[data-go-view]").forEach(link=>link.addEventListener("click",event=>{
     if(!participantTabsEnabled)return;
     event.preventDefault();setParticipantView(link.dataset.view||link.dataset.goView,true);
-    if(link.id==="participant-next-action" && homeSelectedOffer)openOfferDetail(homeSelectedOffer);
+    if(link.hasAttribute("data-focus-payout"))focusPayoutSection();
+  }));
+  document.querySelectorAll("[data-scroll-target]").forEach(link=>link.addEventListener("click",event=>{
+    const target=$(link.dataset.scrollTarget);
+    if(!target || target.hidden)return;
+    event.preventDefault();
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+    const heading=target.querySelector("[tabindex='-1']");
+    heading?.focus({preventScroll:true});
+  }));
+  document.querySelectorAll("[data-support-link]").forEach(link=>link.addEventListener("click",event=>{
+    if(!tg?.openTelegramLink || !tg?.initData)return;
+    event.preventDefault();
+    try{tg.openTelegramLink("https://t.me/AffiliatesAdmin");}
+    catch{window.open(link.href,"_blank","noopener,noreferrer");}
   }));
   addEventListener("popstate",event=>setParticipantView(event.state?.participantView||"home"));
   try {tg?.BackButton?.onClick?.(()=>{
@@ -235,15 +259,7 @@
     if((participantNavState()?.participantNavDepth||0)>0)history.back();
     else setParticipantView("home",true);
   });} catch {}
-  function nextStep(title,description,buttonLabel="Посмотреть офферы →"){
-    text("participant-next-title",title);
-    text("participant-next-description",description);
-    text("participant-next-action",buttonLabel);
-  }
-  let homeSelectedOffer=null;
   function homeOverviewReset(){
-    homeSelectedOffer=null;
-    show("participant-current-offer",false);
     show("participant-home-activity",false);
     $("participant-home-activity-list").replaceChildren();
   }
@@ -255,22 +271,7 @@
   }
   function updateHomeOverview(offers){
     offers=offers.filter(offer=>offer&&typeof offer==="object");
-    const prioritized=["in_progress","assigned","rejected","submitted"];
     const ownOffers=offers.filter(offer=>offer.is_assigned!==false);
-    homeSelectedOffer=prioritized.map(stage=>ownOffers.find(offer=>offer.stage===stage)).find(Boolean)||null;
-    const chosen=homeSelectedOffer;
-    show("participant-current-offer",Boolean(chosen));
-    if(chosen){
-      text("participant-current-offer-name",chosen.name||"Предложение");
-      text("participant-current-offer-status",stageLabel(chosen.stage));
-      if(unavailableReason(chosen)){
-        text("participant-next-description",unavailableReason(chosen));
-        text("participant-next-action","Посмотреть условия →");
-      }else{
-        text("participant-next-description",(chosen.name||"Предложение")+" · "+(manualStages[chosen.stage]||manualStages.assigned).next);
-        text("participant-next-action",chosen.stage==="submitted"?"Посмотреть статус →":"Открыть оффер →");
-      }
-    }
     const activity=ownOffers.filter(offer=>Number.isSafeInteger(Number(offer.status_updated_at))&&Number(offer.status_updated_at)>0&&Number(offer.status_updated_at)<8640000000000)
       .sort((a,b)=>Number(b.status_updated_at)-Number(a.status_updated_at)).slice(0,3);
     const list=$("participant-home-activity-list");list.replaceChildren();
@@ -536,6 +537,13 @@
   let manualOffers=[];
   let manualFilter="all";
   let manualSort="recent";
+  let manualCategory="";
+  const categoryFilters={
+    rko:{label:"РКО",pattern:/(?:рко|расч[её]тн|бизнес[\s-]*сч[её]т|расч[её]тно[\s-]*кассов)/i},
+    mfo:{label:"МФО",pattern:/(?:мфо|микрофинанс|микрозайм|займ)/i},
+    hr:{label:"HR",pattern:/(?:\bhr\b|курьер|ваканси|рекрут|персонал|трудоустрой|подбор кадров)/i},
+    cards:{label:"КАРТЫ",pattern:/(?:карт|дебетов|кредитн)/i}
+  };
   function offerDisplayStage(offer){
     return offer?.is_assigned===false && offer.stage==="assigned" ? "available" : offer?.stage;
   }
@@ -1027,16 +1035,20 @@
   }
   function renderManualOffers(){
     const root=$("offers");root.replaceChildren();
-    let offers=manualOffers.filter(offer=>manualFilter==="all"||offerDisplayStage(offer)===manualFilter);
+    let offers=manualOffers.filter(offer=>(manualFilter==="all"||offerDisplayStage(offer)===manualFilter)
+      && (!manualCategory || categoryFilters[manualCategory]?.pattern.test(String(offer.category||"")+" "+String(offer.name||""))));
     offers=[...offers];
     if(manualSort==="payout_desc")offers.sort((a,b)=>(Number(b.payout_rub)||0)-(Number(a.payout_rub)||0));
     else if(manualSort==="name")offers.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ru"));
     // Recent uses the authorized server's original assignment order.
     text("offer-filter-count","Показано "+offers.length+" из "+manualOffers.length);
     show("offer-filter-count",true);
+    show("participant-category-active",Boolean(manualCategory));
+    if(manualCategory)text("participant-category-active-name",categoryFilters[manualCategory]?.label||"");
     if(!offers.length){
-      offerMessage(manualOffers.length?"Попробуйте другой статус или посмотрите все предложения.":"В каталоге пока нет опубликованных офферов.",manualOffers.length?"filtered":"empty",manualOffers.length?()=>{
+      offerMessage(manualOffers.length?"По выбранному фильтру пока нет предложений. Сбросьте фильтр или выберите другое направление.":"В каталоге пока нет опубликованных офферов.",manualOffers.length?"filtered":"empty",manualOffers.length?()=>{
         manualFilter="all";
+        manualCategory="";
         document.querySelectorAll("[data-offer-filter]").forEach(tab=>tab.setAttribute("aria-pressed",String(tab.dataset.offerFilter==="all")));
         renderManualOffers();
       }:null);
@@ -1091,6 +1103,20 @@
     document.querySelectorAll("[data-offer-filter]").forEach(tab=>tab.setAttribute("aria-pressed",String(tab===button)));
     renderManualOffers();
   }));
+  document.querySelectorAll("[data-home-category]").forEach(button=>button.addEventListener("click",()=>{
+    const category=button.dataset.homeCategory;
+    if(!Object.hasOwn(categoryFilters,category)||!participantTabsEnabled)return;
+    manualCategory=category;
+    manualFilter="all";
+    document.querySelectorAll("[data-offer-filter]").forEach(tab=>
+      tab.setAttribute("aria-pressed",String(tab.dataset.offerFilter==="all")));
+    setParticipantView("offers",true);
+    renderManualOffers();
+  }));
+  $("participant-category-clear").addEventListener("click",()=>{
+    manualCategory="";
+    renderManualOffers();
+  });
   $("offer-sort").addEventListener("change",event=>{
     manualSort=event.target.value;
     event.target.title="Сортировать: "+event.target.selectedOptions[0].textContent;
@@ -1109,11 +1135,6 @@
     text("kpi-in-progress",stages.in_progress);
     text("kpi-submitted",stages.submitted);
     text("kpi-completed",stages.completed);
-    if(!offers.length)nextStep("Пока нет офферов","Новые предложения появятся здесь после публикации.","К офферам →");
-    else if(stages.in_progress>0)nextStep("Продолжить работу",stages.in_progress+" в работе","Открыть →");
-    else if(assignedOffers.some(offer=>offer?.stage==="assigned"))nextStep("Готово к старту","Посмотрите условия перед началом.","Открыть →");
-    else if(stages.submitted>0)nextStep("На проверке",stages.submitted+" ожидают решения администратора.","Посмотреть →");
-    else nextStep("Выберите оффер","Все опубликованные предложения доступны в каталоге.","К офферам →");
     updateHomeOverview(offers);
   }
   function resetParticipantKpis(){
@@ -1131,7 +1152,6 @@
     const request=++offersRequest;
     resetParticipantKpis();
     show("offer-controls",false);show("offer-filter-count",false);
-    nextStep("Загружаем офферы","Получаем общий каталог.");
     offerLoading();
     try{
       const result=await api("/mvp/overview");
@@ -1147,7 +1167,6 @@
       loadParticipantEvents();
     }catch(e){if(request===offersRequest){
       manualOffers=[];resetParticipantKpis();show("offer-controls",false);show("offer-filter-count",false);
-      nextStep("Ошибка загрузки","Повторите попытку в разделе офферов.","К офферам →");
       offerMessage("Проверьте интернет-соединение и попробуйте снова. Если ошибка повторится, обратитесь к администратору.","error",loadManualOverview);
     }}
   }
@@ -1215,7 +1234,8 @@
     if(!standalone)participantView="home";
     setParticipantTabsEnabled(standalone);
     document.querySelector(".participant-hero").hidden=standalone || !active;
-    show("stats-section",active && session.open_registration===true);
+    // Home is promotional; detailed progress is kept in the Activity tab.
+    show("stats-section",false);
     show("participant-access-summary",!standalone);
     show("hero-cta",!standalone && active);
     $("hero-cta").href=active?"#offers-section":"#register-panel";
@@ -1233,7 +1253,6 @@
     show("register-form",unregistered && (verifiedInvite || session.open_registration===true));
     text("registration-instructions","Подтвердите условия участия — доступ ко всем опубликованным офферам откроется сразу, без одобрения администратора.");
     text("welcome",user.first_name ? "Здравствуйте, " + user.first_name : "Личный кабинет");
-    nextStep("Загружаем офферы","Получаем общий каталог…");
     text("hero-status",state.label);text("status-pill",state.label);text("status-title",state.label);
     text("status-description",unregistered && session.open_registration===true
       ? "Примите условия, чтобы сразу открыть каталог офферов."
@@ -1247,6 +1266,7 @@
     text("profile-id",user.id);text("profile-internal-id",user.internal_id == null ? "После регистрации" : displayRegistrationId(user));text("profile-role",roleLabels[role] || role);text("profile-status",state.label);
     const canEditProfile=active && ["lead","referrer"].includes(role) && session.open_registration===true;
     show("participant-finance-panel",canEditProfile);
+    show("participant-finance-entry",canEditProfile);
     if(canEditProfile)loadFinance();else ++financeRequestId;
     const source = session.source_info || session.attribution || session.invitation || (user.source==="referral" ? {description:"Реферальное приглашение"} : user.source==="agency" ? {description:"Приглашение от агентства"} : {});
     const sourceLabel = typeof source === "object" ? (source.name || source.label || source.inviter_name || source.description || source.code) : source;

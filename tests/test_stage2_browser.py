@@ -47,7 +47,7 @@ class Stage2LeadBrowserTests(unittest.TestCase):
                         page.on("pageerror",lambda exc:errors.append(str(exc)))
                         page.add_init_script(EVENT_BOOT)
                         page.goto(self.base+"/partners/#tgWebAppData=stage2")
-                        page.locator("#kpi-total").wait_for(state="visible")
+                        page.locator("#participant-nav").wait_for(state="visible")
                         page.locator('#participant-nav [data-view="offers"]').click()
                         page.locator(".participant-offers .offer-item").first.locator(".participant-offer-detail-button").click()
                         timeline=page.locator(".participant-offer-timeline")

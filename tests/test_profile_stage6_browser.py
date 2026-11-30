@@ -85,7 +85,7 @@ class ProfileStage6BrowserTests(unittest.TestCase):
         page=browser.new_page(viewport={"width":width,"height":844})
         page.add_init_script(FIXTURE)
         page.goto(self.base+f"/partners/#tgWebAppData=fixture&minor={int(minor)}&legacy={int(legacy)}&simple={int(simple)}")
-        page.locator("#kpi-total").get_by_text("1",exact=True).wait_for()
+        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '1'")
         return page
 
     def test_locked_offer_switches_to_profile_and_unlocks_after_completion(self):

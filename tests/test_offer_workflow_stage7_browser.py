@@ -92,7 +92,7 @@ class Stage7BrowserTests(unittest.TestCase):
                         page.on("pageerror",lambda e:errors.append(str(e)))
                         page.add_init_script(LEAD_BOOT)
                         page.goto(self.base+"/partners/#tgWebAppData=stage7")
-                        page.locator("#kpi-total").get_by_text("2",exact=True).wait_for()
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '2'")
                         page.locator('#participant-nav [data-view="offers"]').click()
                         cards=page.locator(".participant-offers .offer-item")
                         self.assertEqual(cards.count(),2)
@@ -155,7 +155,7 @@ class Stage7BrowserTests(unittest.TestCase):
                         page.add_init_script(LEAD_BOOT)
                         page.goto(self.base + "/partners/#tgWebAppData=stage7",
                                   wait_until="domcontentloaded")
-                        page.locator("#kpi-total").get_by_text("2", exact=True).wait_for()
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '2'")
                         page.locator('#participant-nav [data-view="offers"]').click()
                         page.locator(".participant-offers .offer-item").first.locator(
                             ".participant-offer-detail-button").click()
@@ -191,7 +191,7 @@ class Stage7BrowserTests(unittest.TestCase):
                 page=browser.new_page(viewport={"width":320,"height":844})
                 page.add_init_script(delayed)
                 page.goto(self.base+"/partners/#tgWebAppData=stage9")
-                page.locator("#kpi-total").get_by_text("2",exact=True).wait_for()
+                page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '2'")
                 page.locator('#participant-nav [data-view="offers"]').click()
                 page.locator(".participant-offers .offer-item").first.locator(".participant-offer-detail-button").click()
                 form=page.locator(".participant-offer-report-form")

@@ -70,7 +70,7 @@ class Stage8BrowserTests(unittest.TestCase):
                         page.on("pageerror",lambda ex:errors.append(str(ex)))
                         page.add_init_script(LEAD_BOOTSTRAP)
                         page.goto(self.base+"/partners/#tgWebAppData=finance")
-                        page.locator("#kpi-total").get_by_text("1",exact=True).wait_for()
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '1'")
                         page.locator('#participant-nav [data-view="profile"]').click()
                         page.locator("#finance-available").get_by_text("1 500 ₽").wait_for()
                         self.assertTrue(page.locator("#participant-finance-panel").is_visible())

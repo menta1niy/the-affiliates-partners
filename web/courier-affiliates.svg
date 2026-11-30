@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 760" role="img" aria-label="Курьер The Affiliates в жёлтой форме с сумкой доставки">
+  <defs>
+    <radialGradient id="halo" cx="55%" cy="45%" r="58%">
+      <stop offset="0" stop-color="#e4a34a" stop-opacity=".35"/>
+      <stop offset=".65" stop-color="#e4a34a" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#e4a34a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jacket" x1=".08" y1=".06" x2=".94" y2="1">
+      <stop stop-color="#f3c56a"/>
+      <stop offset=".44" stop-color="#e4a34a"/>
+      <stop offset="1" stop-color="#a96822"/>
+    </linearGradient>
+    <linearGradient id="pack" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f6d68a"/>
+      <stop offset=".5" stop-color="#dc982f"/>
+      <stop offset="1" stop-color="#ae681c"/>
+    </linearGradient>
+    <linearGradient id="pants" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#343536"/>
+      <stop offset=".75" stop-color="#121516"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#e3bc97"/>
+      <stop offset="1" stop-color="#ac7055"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#b2aaa1"/>
+      <stop offset=".4" stop-color="#585c5c"/>
+      <stop offset="1" stop-color="#25282a"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <pattern id="grain" width="13" height="13" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="3" r=".65" fill="#fff" opacity=".12"/>
+      <circle cx="9" cy="7" r=".55" fill="#000" opacity=".15"/>
+    </pattern>
+  </defs>
+  <circle cx="405" cy="374" r="322" fill="url(#halo)"/>
+  <g opacity=".21" fill="none" stroke="#d6a667">
+    <circle cx="423" cy="370" r="285" stroke-width="1"/>
+    <circle cx="423" cy="370" r="239" stroke-width=".7"/>
+    <circle cx="423" cy="370" r="182" stroke-width=".7"/>
+    <path d="M91 370h613M423 51v642M161 141l522 460M659 135 146 596" stroke-width=".8"/>
+  </g>
+  <ellipse cx="381" cy="704" rx="240" ry="28" fill="#080a0b" opacity=".6" filter="url(#shadow)"/>
+  <!-- insulated delivery backpack -->
+  <g transform="translate(90 225) rotate(-7 190 165)">
+    <path d="M60 48q0-37 39-42l170-6q43-1 46 37l12 317q2 38-35 42l-191 7q-42 1-43-42Z" fill="#111315" stroke="#98744a" stroke-width="10"/>
+    <path d="M77 38q0-19 22-20l170-7q22 0 25 26l12 316q1 22-21 23l-187 7q-22 0-22-26Z" fill="url(#pack)" stroke="#f4d486" stroke-width="4"/>
+    <path d="M81 106q111 30 219-10" fill="none" stroke="#ffe4a2" stroke-opacity=".53" stroke-width="4"/>
+    <rect x="116" y="133" width="161" height="123" rx="16" fill="#1b1c1c" stroke="#f0c071" stroke-width="4"/>
+    <path d="M152 211V163l44-23 44 23v48l-44 24Z" fill="none" stroke="#e9ad51" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m152 163 44 24 44-24M196 187v48" fill="none" stroke="#e9ad51" stroke-width="4"/>
+    <text x="194" y="276" font-family="Arial,Helvetica,sans-serif" fill="#171717" font-size="18" font-weight="800" text-anchor="middle" letter-spacing="1.6">THE AFFILIATES</text>
+    <path d="M105 347h171" stroke="#a96c23" stroke-width="3"/>
+  </g>
+  <!-- silhouette legs and shoes -->
+  <path d="m397 501-23 125-41 65 53 15 61-77 31-114Z" fill="url(#pants)" stroke="#0f1011" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m482 489 52 126 8 81 57 1-13-95-36-147Z" fill="url(#pants)" stroke="#0e1011" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m330 674-20 36 66 20 34-6 3-19-33-27Z" fill="#151718" stroke="#090a0a" stroke-width="6"/>
+  <path d="m538 673-5 47 78 10 20-8-4-18-35-25Z" fill="#151718" stroke="#090a0a" stroke-width="6"/>
+  <path d="m315 713 89 16M534 722l86 7" stroke="#c6a16b" stroke-opacity=".7" stroke-width="4"/>
+  <!-- body in high-visibility jacket -->
+  <path d="M377 287q-33 11-50 38l-46 113q-9 25 4 41l55 45q12 10 30-2l22-19-29-43 30-45 23 103q81 40 153-10l-20-133q-14-64-76-80Z" fill="url(#jacket)" stroke="#241f1a" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m403 299 46 31 42-31-26 127 24 87-62-1-26-95Z" fill="#e2ac55" opacity=".72"/>
+  <path d="m448 330 6 182M377 403l34-4m68 6 45-14" fill="none" stroke="#7c4d24" stroke-width="4" opacity=".8"/>
+  <path d="M384 448q99 15 170-10M370 465q104 15 188-9" fill="none" stroke="#fae4a1" stroke-width="14" opacity=".85"/>
+  <path d="m337 322 15 65 38-4-7-86" fill="none" stroke="#f7dc9f" stroke-width="12" opacity=".65"/>
+  <path d="M504 323 488 404l41 13 19-70" fill="none" stroke="#ffdb90" stroke-width="10" opacity=".6"/>
+  <path d="m418 515 24 10 36-4M539 516l23-16" stroke="#ba7b33" stroke-width="6" opacity=".55"/>
+  <!-- supporting arm carrying phone -->
+  <path d="M548 351q20 5 29 25l38 89q10 26-12 36l-49 20-17-43 28-23-44-60Z" fill="url(#jacket)" stroke="#241f1a" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M543 473q-2 8 5 18l17 27 25-11-8-31-13-14Z" fill="url(#skin)" stroke="#583c30" stroke-width="6"/>
+  <rect x="569" y="419" width="52" height="87" rx="9" transform="rotate(16 595 465)" fill="#171b1c" stroke="#626664" stroke-width="5"/>
+  <rect x="579" y="430" width="31" height="62" rx="3" transform="rotate(16 595 465)" fill="#343c3d"/>
+  <path d="m591 449 12 3m-17 16 16 4" stroke="#f4bd6d" stroke-width="3"/>
+  <!-- reaching left arm -->
+  <path d="M342 335q-32-10-47 19l-31 71q-9 23 9 42l32 35 39-32-25-34 38-62Z" fill="url(#jacket)" stroke="#28221b" stroke-width="8"/>
+  <path d="m293 469 41 25-17 31q-18 9-35-7l-9-20Z" fill="url(#skin)" stroke="#624737" stroke-width="5"/>
+  <!-- neck and face -->
+  <path d="m426 272-6 44q16 26 46 25l16-44Z" fill="url(#skin)" stroke="#5d4635" stroke-width="7"/>
+  <path d="M418 174q-44 13-46 71-2 43 26 68l56 7q38-14 51-63l-4-52-36-31Z" fill="url(#skin)" stroke="#6c4d39" stroke-width="8"/>
+  <path d="M389 245q13 6 23 0m48-2 15 2" stroke="#5b4234" stroke-width="5" stroke-linecap="round"/>
+  <path d="m428 264 5 12m-12 15q15 7 30-2" stroke="#7a4f42" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M375 226q-25-25-10-56 15-24 52-28l62 13q34 20 26 56l-13 8-18-25-20 9-46-12-17 34Z" fill="#191b1b" stroke="#101212" stroke-width="7"/>
+  <!-- distinctive warm yellow courier cap -->
+  <path d="M361 183q1-58 74-61 70-1 79 66l-3 15-147-1Z" fill="url(#jacket)" stroke="#261f17" stroke-width="8"/>
+  <path d="M360 198q80-27 163-5 19 5 12 18-11 17-53 11l-117-8Z" fill="#d58e2f" stroke="#241e17" stroke-width="7"/>
+  <path d="M425 144v42m-24-21h47" stroke="#ffdc97" stroke-width="4" opacity=".8"/>
+  <!-- detail grain and editorial frame -->
+  <path d="M72 60h55m-55 0v55M669 650v50h-50" stroke="#e3aa54" stroke-width="3" opacity=".42"/>
+  <path d="M78 112h43M617 687h43" stroke="#e4a34a" stroke-width="2" opacity=".38"/>
+  <rect x="0" y="0" width="740" height="760" fill="url(#grain)" opacity=".2"/>
+</svg>

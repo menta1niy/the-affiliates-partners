@@ -44,7 +44,7 @@ class Stage11BrowserTests(unittest.TestCase):
                         page.on("pageerror", lambda exc: errors.append(str(exc)))
                         page.add_init_script(BOOTSTRAP)
                         page.goto(self.base + "/partners/#tgWebAppData=stage11")
-                        page.locator("#kpi-total").get_by_text("1", exact=True).wait_for()
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '1'")
                         self.assertEqual(page.locator("#participant-nav [data-view]").count(), 4)
                         page.locator('#participant-nav [data-view="statistics"]').click()
                         page.locator("#statistics-paid").get_by_text("900 ₽").wait_for()

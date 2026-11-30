@@ -4322,3 +4322,403 @@ dialog select,dialog input { max-width:100%; }
 @media(prefers-reduced-motion:reduce) {
   .admin-control #admin-notice,.admin-control #admin-error {transition:none;}
 }
+
+/* Participant Home 2026: amber / graphite discovery, courier and support UI. */
+.participant-app .participant-header-actions {
+  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+  gap:10px;min-width:0;margin-left:auto;
+}
+.participant-app .participant-header-support {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-width:0;min-height:44px;padding:10px 14px;
+  border:1px solid rgba(228,163,74,.34);border-radius:13px;
+  background:linear-gradient(145deg,rgba(228,163,74,.12),rgba(255,255,255,.025));
+  color:var(--color-text);font-size:12px;font-weight:700;line-height:1.3;
+  text-decoration:none;white-space:nowrap;
+  box-shadow:inset 0 1px rgba(255,255,255,.07);
+  transition:border-color .2s ease,background-color .2s ease,transform .2s ease;
+}
+.participant-app .participant-header-support :is(svg,.icon,.nav-icon) {
+  display:block;flex:0 0 17px;width:17px;height:17px;color:var(--accent-amber);
+}
+.participant-app .participant-header-support:is(:hover,:focus-visible) {
+  border-color:var(--accent-amber);background:rgba(228,163,74,.15);
+}
+.participant-app .participant-header-support:focus-visible,
+.participant-app .participant-category-tile:focus-visible,
+.participant-app .participant-courier-cta:focus-visible,
+.participant-app .participant-finance-entry:focus-visible,
+.participant-app .participant-profile-support a:focus-visible {
+  outline:2px solid var(--accent-amber);outline-offset:3px;
+}
+
+/* Bank opportunity hero: editorial text remains readable beside any illustration. */
+.participant-app .participant-next-step {
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(145px,.65fr);
+  align-items:center;column-gap:22px;row-gap:14px;
+  min-width:0;padding:clamp(22px,3vw,34px);
+  border:1px solid rgba(228,163,74,.30);border-radius:var(--float-inner-radius);
+  background:radial-gradient(ellipse at 88% 20%,rgba(228,163,74,.16),transparent 46%),
+    linear-gradient(130deg,rgba(255,255,255,.07),rgba(255,255,255,.014) 68%),#141618;
+  box-shadow:inset 0 1px rgba(255,255,255,.09),0 17px 40px rgba(0,0,0,.23);
+}
+.participant-app .participant-next-step > :not(.participant-bank-hero-art) {min-width:0;}
+.participant-app .participant-bank-hero-copy {
+  position:relative;z-index:1;display:flex;flex-direction:column;
+  align-items:flex-start;gap:12px;min-width:0;
+}
+.participant-app .participant-bank-hero-copy :is(h2,h3,p) {max-width:100%;margin:0;overflow-wrap:break-word;}
+.participant-app .participant-bank-hero-copy :is(h2,h3) {
+  font-family:var(--font-display);font-size:clamp(20px,2.8vw,32px);
+  line-height:1.3;letter-spacing:-.035em;color:var(--color-text);
+}
+.participant-app .participant-bank-hero-copy p {font-size:13px;line-height:1.6;color:var(--color-secondary);}
+.participant-app .participant-bank-hero-copy .btn {margin-top:5px;min-height:46px;}
+.participant-app .participant-bank-hero-art {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:100%;min-width:0;min-height:165px;align-self:stretch;
+  border-radius:18px;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,rgba(228,163,74,.19),transparent 70%);
+}
+.participant-app .participant-bank-hero-art::before {
+  content:"";position:absolute;inset:12%;z-index:-1;border-radius:50%;
+  border:1px solid rgba(228,163,74,.23);
+  box-shadow:0 0 0 20px rgba(228,163,74,.045),0 0 0 45px rgba(228,163,74,.018);
+}
+.participant-app .participant-bank-hero-art :is(img,svg) {
+  display:block;max-width:100%;max-height:220px;object-fit:contain;
+}
+.participant-app .participant-bank-hero-amount {
+  color:var(--accent-amber);font-family:var(--font-display);
+  font-size:clamp(24px,4vw,43px);font-weight:800;line-height:1.16;
+  letter-spacing:-.05em;font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;text-shadow:0 5px 26px rgba(228,163,74,.15);
+}
+.participant-app .participant-bank-hero-note {
+  color:#C9C4BA;font-size:11px;font-weight:500;line-height:1.55;
+  max-width:100%;overflow-wrap:anywhere;
+}
+
+/* Four navigation cards: four across on desktop, two by two in WebView. */
+.participant-app .participant-home-categories {
+  display:grid;gap:15px;min-width:0;margin:21px 0 23px;
+}
+.participant-app .participant-home-categories :is(h2,h3) {margin:0;line-height:1.35;}
+.participant-app .participant-category-grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;min-width:0;
+}
+.participant-app .participant-category-tile {
+  box-sizing:border-box;position:relative;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:space-between;gap:15px;
+  min-width:0;min-height:150px;padding:19px;
+  border:1px solid var(--float-border);border-radius:19px;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.012) 75%),#16181A;
+  box-shadow:inset 0 1px rgba(255,255,255,.065),0 11px 30px rgba(0,0,0,.15);
+  color:var(--color-text);text-align:left;text-decoration:none;cursor:pointer;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.participant-app .participant-category-tile::after {
+  content:"↗";position:absolute;right:16px;top:16px;
+  color:rgba(228,163,74,.85);font-size:16px;line-height:1;
+}
+.participant-app .participant-category-tile:is(:hover,:focus-visible) {
+  transform:translateY(-2px);border-color:rgba(228,163,74,.53);
+  box-shadow:inset 0 1px rgba(255,255,255,.1),0 17px 36px rgba(0,0,0,.25);
+}
+.participant-app .participant-category-icon {
+  display:grid;place-items:center;flex:0 0 auto;
+  width:43px;height:43px;border:1px solid rgba(228,163,74,.25);
+  border-radius:13px;background:rgba(228,163,74,.10);
+  color:var(--accent-amber);font-size:22px;line-height:1;
+}
+.participant-app .participant-category-icon :is(svg,img) {
+  display:block;width:23px;height:23px;object-fit:contain;
+}
+.participant-app .participant-category-title {
+  display:block;min-width:0;max-width:100%;
+  font-family:var(--font-display);font-size:clamp(12px,1.45vw,17px);
+  font-weight:700;line-height:1.4;overflow-wrap:anywhere;
+}
+
+/* Courier offer: paired illustration and CTA with mobile-safe stacking. */
+.participant-app .participant-courier-promo {
+  position:relative;isolation:isolate;display:grid;
+  grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);
+  align-items:stretch;gap:clamp(16px,3vw,30px);
+  min-width:0;margin:20px 0 24px;padding:clamp(17px,2.7vw,27px);
+  border:1px solid rgba(228,163,74,.28);border-radius:var(--float-inner-radius);
+  background:linear-gradient(125deg,rgba(228,163,74,.10),transparent 53%),
+    linear-gradient(150deg,rgba(255,255,255,.06),rgba(255,255,255,.012) 76%),#141618;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 17px 40px rgba(0,0,0,.2);
+  overflow:hidden;
+}
+.participant-app .participant-courier-visual {
+  position:relative;display:grid;place-items:end center;
+  min-width:0;min-height:220px;overflow:hidden;border-radius:16px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(228,163,74,.16),transparent 66%),
+    linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.01));
+}
+.participant-app .participant-courier-visual :is(img,svg) {
+  display:block;max-width:100%;width:auto;height:100%;max-height:330px;
+  object-fit:contain;object-position:bottom center;
+}
+.participant-app .participant-courier-content {
+  display:flex;flex-direction:column;align-items:flex-start;
+  justify-content:center;gap:12px;min-width:0;
+}
+.participant-app .participant-courier-content :is(h2,h3,p) {margin:0;max-width:100%;overflow-wrap:break-word;}
+.participant-app .participant-courier-content :is(h2,h3) {
+  font-family:var(--font-display);font-size:clamp(20px,2.7vw,30px);
+  line-height:1.3;letter-spacing:-.03em;
+}
+.participant-app .participant-courier-content p {font-size:13px;line-height:1.6;color:var(--color-secondary);}
+.participant-app .participant-courier-price {
+  color:var(--accent-amber);font-family:var(--font-display);
+  font-weight:800;font-size:clamp(24px,3.5vw,39px);line-height:1.2;
+  letter-spacing:-.035em;font-variant-numeric:tabular-nums;
+}
+.participant-app .participant-courier-cta {
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  gap:9px;max-width:100%;min-height:47px;padding:12px 19px;
+  border:1px solid rgba(255,222,160,.55);border-radius:12px;
+  background:linear-gradient(115deg,#F0B660,#E4A34A 55%,#CC8A38);
+  box-shadow:inset 0 1px rgba(255,255,255,.38),0 8px 21px rgba(228,163,74,.16);
+  color:var(--accent-amber-ink);font-size:12px;font-weight:800;
+  line-height:1.4;text-align:center;text-decoration:none;cursor:pointer;
+}
+.participant-app .participant-courier-cta:is(:hover,:focus-visible) {filter:brightness(1.06);}
+
+/* Support and finance shortcuts, kept local to participant profile. */
+.participant-app .participant-profile-support {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:13px;min-width:0;
+  margin:14px 0;padding:18px 20px;
+  border:1px solid var(--float-border);border-radius:18px;
+  background:var(--float-fill);
+}
+.participant-app .participant-profile-support :is(h2,h3,p) {margin:0;min-width:0;line-height:1.5;}
+.participant-app .participant-profile-support :is(h2,h3) {font-size:clamp(15px,2vw,20px);}
+.participant-app .participant-profile-support p {color:var(--color-secondary);font-size:12px;}
+.participant-app .participant-profile-support a {
+  display:inline-flex;justify-content:center;align-items:center;gap:8px;
+  min-height:44px;max-width:100%;padding:10px 15px;
+  border:1px solid rgba(228,163,74,.4);border-radius:12px;
+  color:var(--accent-amber);font-size:12px;font-weight:750;
+  text-decoration:none;line-height:1.4;
+}
+.participant-app .participant-finance-entry {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;min-width:0;min-height:56px;padding:14px 17px;
+  border:1px solid rgba(228,163,74,.28);border-radius:15px;
+  background:linear-gradient(130deg,rgba(228,163,74,.10),rgba(255,255,255,.025));
+  color:var(--color-text);font-size:13px;font-weight:700;line-height:1.4;
+  text-decoration:none;cursor:pointer;overflow-wrap:anywhere;
+}
+.participant-app .participant-finance-entry:is(:hover,:focus-visible) {border-color:var(--accent-amber);}
+.participant-app .participant-finance-entry :is(svg,.icon) {
+  display:block;flex:0 0 20px;width:20px;height:20px;color:var(--accent-amber);
+}
+
+@media(max-width:740px) {
+  .participant-app .participant-account-heading {align-items:flex-start;gap:10px;}
+  .participant-app .participant-account-heading > div {flex:1 1 auto;min-width:0;}
+  .participant-app .participant-header-actions {flex:0 0 auto;max-width:48%;gap:7px;}
+  .participant-app .participant-header-support {padding:9px 10px;gap:6px;font-size:11px;white-space:normal;}
+  .participant-app .participant-next-step {
+    grid-template-columns:minmax(0,1fr) minmax(75px,.34fr);
+    column-gap:9px;padding:18px 16px;border-radius:19px;
+  }
+  .participant-app .participant-bank-hero-copy {gap:10px;}
+  .participant-app .participant-bank-hero-copy :is(h2,h3) {font-size:clamp(18px,5vw,23px);}
+  .participant-app .participant-bank-hero-copy p {font-size:12px;line-height:1.55;}
+  .participant-app .participant-bank-hero-copy .btn {width:auto;max-width:100%;min-height:46px;}
+  .participant-app .participant-bank-hero-art {min-height:125px;border-radius:13px;}
+  .participant-app .participant-bank-hero-art :is(img,svg) {max-height:165px;}
+  .participant-app .participant-bank-hero-amount {font-size:clamp(22px,6.3vw,29px);}
+  .participant-app .participant-category-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .participant-app .participant-category-tile {min-height:130px;padding:14px;gap:15px;border-radius:16px;}
+  .participant-app .participant-category-title {font-size:clamp(12px,3.7vw,15px);}
+  .participant-app .participant-category-icon {width:38px;height:38px;border-radius:12px;}
+  .participant-app .participant-category-icon :is(svg,img) {width:21px;height:21px;}
+  .participant-app .participant-courier-promo {
+    grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+    gap:13px;padding:15px;border-radius:19px;
+  }
+  .participant-app .participant-courier-visual {min-height:190px;border-radius:13px;}
+  .participant-app .participant-courier-content {gap:9px;}
+  .participant-app .participant-courier-content :is(h2,h3) {font-size:clamp(17px,4.7vw,22px);}
+  .participant-app .participant-courier-content p {font-size:11px;line-height:1.5;}
+  .participant-app .participant-courier-price {font-size:clamp(19px,5.6vw,28px);}
+  .participant-app .participant-courier-cta {min-height:45px;padding:10px 12px;font-size:11px;}
+  .participant-app .participant-profile-support {padding:15px;gap:12px;}
+  .participant-app .participant-finance-entry {padding:12px 14px;}
+}
+@media(max-width:390px) {
+  .participant-app .participant-header-support {font-size:10px;padding:8px 9px;}
+  .participant-app .participant-header-support :is(svg,.icon,.nav-icon) {width:15px;height:15px;flex-basis:15px;}
+  .participant-app .participant-next-step {grid-template-columns:minmax(0,1fr);}
+  .participant-app .participant-bank-hero-art {min-height:100px;max-height:140px;}
+  .participant-app .participant-bank-hero-art :is(img,svg) {max-height:132px;}
+  .participant-app .participant-courier-promo {grid-template-columns:minmax(0,1fr);gap:12px;}
+  .participant-app .participant-courier-visual {min-height:145px;max-height:190px;}
+  .participant-app .participant-courier-visual :is(img,svg) {max-height:190px;}
+  .participant-app .participant-courier-cta {width:100%;}
+}
+@media(max-width:340px) {
+  .participant-app .participant-header-actions {max-width:43%;}
+  .participant-app .participant-header-support {min-height:44px;padding:8px;font-size:10px;}
+  .participant-app .participant-category-tile {min-height:122px;padding:12px;}
+  .participant-app .participant-category-title {font-size:12px;}
+  .participant-app .participant-profile-support a {width:100%;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .participant-app .participant-header-support,
+  .participant-app .participant-category-tile {transition:none;}
+  .participant-app .participant-category-tile:is(:hover,:focus-visible) {transform:none;}
+}
+@media(prefers-reduced-transparency:reduce) {
+  .participant-app .participant-next-step,
+  .participant-app .participant-category-tile,
+  .participant-app .participant-courier-promo,
+  .participant-app .participant-profile-support {backdrop-filter:none;}
+}
+
+/* Fine alignment against the Home markup: illustration follows the copy visually. */
+.participant-app .participant-next-step > .participant-bank-hero-copy {
+  grid-column:1;grid-row:1;
+}
+.participant-app .participant-next-step > .participant-bank-hero-art {
+  grid-column:2;grid-row:1;
+}
+.participant-app .participant-bank-hero-art > span {
+  display:grid;place-items:center;width:clamp(85px,13vw,155px);
+  aspect-ratio:1;border:1px solid rgba(228,163,74,.3);border-radius:50%;
+  background:linear-gradient(145deg,rgba(228,163,74,.2),rgba(228,163,74,.025));
+  color:var(--accent-amber);font-family:var(--font-display);
+  font-size:clamp(55px,10vw,110px);font-weight:600;line-height:1;
+  text-shadow:0 12px 30px rgba(228,163,74,.14);
+}
+.participant-app .participant-bank-hero-amount {
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+}
+.participant-app .participant-bank-hero-amount strong {
+  display:block;font:inherit;color:inherit;line-height:inherit;
+}
+.participant-app .participant-bank-hero-amount > span {
+  display:block;color:#C9C4BA;font-family:inherit;
+  font-size:11px;font-weight:500;letter-spacing:normal;
+  line-height:1.5;max-width:340px;
+}
+.participant-app .participant-category-tile:has(.participant-category-arrow)::after {content:none;}
+.participant-app .participant-category-arrow {
+  position:absolute;right:15px;top:15px;
+  font-size:16px;color:var(--accent-amber);line-height:1;
+}
+.participant-app .participant-courier-new {
+  display:inline-block;max-width:100%;padding:6px 10px;
+  border:1px solid rgba(228,163,74,.4);border-radius:999px;
+  background:rgba(228,163,74,.1);color:var(--accent-amber);
+  font-size:9px;font-weight:800;letter-spacing:.075em;line-height:1.35;
+}
+.participant-app .participant-courier-price {
+  display:flex;flex-direction:column;gap:5px;
+}
+.participant-app .participant-courier-price > span {
+  display:block;color:var(--color-secondary);
+  font-family:inherit;font-size:10px;font-weight:700;
+  letter-spacing:.06em;line-height:1.45;
+}
+.participant-app .participant-courier-price strong {
+  display:block;color:var(--accent-amber);font:inherit;
+  letter-spacing:inherit;line-height:inherit;
+}
+@media(max-width:390px) {
+  .participant-app .participant-next-step > .participant-bank-hero-copy {
+    grid-column:1;grid-row:1;
+  }
+  .participant-app .participant-next-step > .participant-bank-hero-art {
+    grid-column:1;grid-row:2;
+  }
+  .participant-app .participant-bank-hero-art > span {
+    width:96px;font-size:68px;
+  }
+}
+
+/* Profile financial entry is a multi-row panel, not a horizontal link. */
+.participant-app .participant-finance-entry {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
+  justify-items:start;gap:10px;margin:14px 0 18px;padding:20px 22px;
+  border-radius:var(--float-inner-radius,22px);
+}
+.participant-app .participant-finance-entry[hidden],
+.participant-app .participant-category-active[hidden] {display:none!important;}
+.participant-app .participant-finance-entry :is(h2,h3,p) {
+  margin:0;min-width:0;max-width:100%;overflow-wrap:break-word;
+}
+.participant-app .participant-finance-entry h2 {
+  font-family:var(--font-display);font-size:clamp(18px,2.6vw,24px);
+  line-height:1.35;color:var(--color-text);
+}
+.participant-app .participant-finance-entry p {
+  color:var(--color-secondary);font-size:12px;font-weight:450;line-height:1.6;
+}
+.participant-app .participant-finance-entry > .btn {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:45px;max-width:100%;margin-top:3px;
+  padding:10px 16px;text-align:center;white-space:normal;
+}
+.participant-app .participant-finance-entry-support {
+  display:inline-flex;align-items:center;min-height:44px;
+  padding:8px 1px;color:var(--accent-amber,#E4A34A);
+  font-size:12px;font-weight:700;line-height:1.5;text-decoration:none;
+}
+.participant-app .participant-finance-entry-support:is(:hover,:focus-visible) {text-decoration:underline;}
+.participant-app #participant-finance-panel {
+  scroll-margin-top:max(24px,calc(var(--tg-content-top,0px) + 24px));
+  scroll-margin-bottom:calc(var(--dock-action-height,46px) + var(--tg-safe-bottom,0px) + 72px);
+}
+.participant-app .participant-profile-support {
+  display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:10px;
+  border-radius:var(--float-inner-radius,22px);
+}
+.participant-app .participant-profile-support a {white-space:normal;}
+.participant-app .participant-profile-support a svg {
+  display:block;flex:0 0 19px;width:19px;height:19px;
+  color:var(--accent-amber,#E4A34A);
+}
+.participant-app .participant-bank-hero-copy em,
+.participant-app .participant-courier-content em {
+  color:var(--accent-amber,#E4A34A);font-style:normal;
+}
+.participant-app .participant-courier-visual img {
+  display:block;width:100%;height:100%;max-height:330px;
+  object-fit:contain;object-position:center bottom;
+}
+.participant-app .participant-category-active {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:8px 13px;min-width:0;margin:11px 0 15px;
+  padding:10px 13px;border:1px solid rgba(228,163,74,.32);
+  border-radius:13px;background:rgba(228,163,74,.075);
+  color:var(--color-secondary);font-size:12px;line-height:1.5;
+}
+.participant-app .participant-category-active strong {color:var(--accent-amber,#E4A34A);}
+.participant-app #participant-category-clear {
+  min-height:44px;max-width:100%;padding:9px 13px;
+  border:1px solid rgba(228,163,74,.38);border-radius:11px;
+  background:rgba(228,163,74,.10);color:var(--color-text);
+  font-size:11px;font-weight:700;line-height:1.4;cursor:pointer;
+}
+.participant-app #participant-category-clear:focus-visible {
+  outline:2px solid var(--accent-amber,#E4A34A);outline-offset:3px;
+}
+@media(max-width:740px) {
+  .participant-app .participant-finance-entry {padding:17px 15px;gap:9px;border-radius:18px;}
+  .participant-app .participant-profile-support {padding:17px 15px;}
+  .participant-app .participant-courier-visual img {max-height:245px;}
+}
+@media(max-width:390px) {
+  .participant-app .participant-finance-entry > .btn {width:100%;}
+  .participant-app .participant-courier-visual img {max-height:185px;}
+  .participant-app .participant-category-active {align-items:flex-start;}
+}

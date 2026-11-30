@@ -31,7 +31,7 @@ class NoSurveyBrowserTests(unittest.TestCase):
                         page.on("pageerror", lambda error: errors.append(str(error)))
                         page.add_init_script(BOOTSTRAP)
                         page.goto(f"http://127.0.0.1:{server.server_port}/partners/#tgWebAppData=fixture")
-                        page.locator("#kpi-total").get_by_text("4", exact=True).wait_for(timeout=10000)
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '4'", timeout=10000)
                         self.assertEqual(page.locator("#participant-identity-panel").count(), 0)
                         self.assertEqual(page.locator("#participant-credit-panel").count(), 0)
                         page.locator('#participant-nav [data-view="offers"]').click()

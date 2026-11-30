@@ -141,7 +141,7 @@ class LeadFinalUXQA(unittest.TestCase):
             try:
                 for width,height in [(320,568),(390,844),(1440,900)]:
                     page=self.open_lead(browser,width,height)
-                    page.locator("#kpi-total").get_by_text("4",exact=True).wait_for()
+                    page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '4'")
                     page.screenshot(path=str(out/f"lead-home-{width}.png"))
                     page.locator('#participant-nav [data-view="offers"]').click()
                     page.locator("#offers .offer-item").first.wait_for()

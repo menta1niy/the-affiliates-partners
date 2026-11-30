@@ -78,7 +78,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
 
-    def test_home_current_offer_and_latest_status_changes(self):
+    def test_home_static_bank_cta_and_category_navigation(self):
         data = (FIXTURE
             .replace("stage:'assigned',", "stage:'assigned',status_updated_at:1763850000,")
             .replace("stage:'in_progress',", "stage:'in_progress',status_updated_at:1763900000,")
@@ -94,16 +94,30 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.on("pageerror",lambda error: errors.append(str(error)))
                         page.add_init_script(data)
                         page.goto(self.base+"/partners/#tgWebAppData=ui-fixture&state=active")
-                        page.locator(".participant-home-activity-item").first.wait_for()
-                        self.assertEqual(page.locator(".participant-home-activity-item").count(),3)
-                        self.assertIn("Вторая карта",page.locator(".participant-home-activity-item").first.inner_text())
-                        self.assertEqual(page.locator("#participant-current-offer-name").inner_text(),"Вторая карта")
-                        self.assertIn("В работе",page.locator("#participant-current-offer-status").inner_text())
+                        page.locator("#participant-nav").wait_for(state="visible")
+                        self.assertIn("Зарабатывайте на банковских продуктах.",
+                                      page.locator("#participant-next-title").inner_text())
+                        self.assertEqual(page.locator(".participant-category-tile").count(), 4)
+                        self.assertEqual(
+                            page.locator(".participant-category-tile").evaluate_all(
+                                "items=>items.map(item=>item.dataset.homeCategory)"),
+                            ["rko", "mfo", "hr", "cards"])
+                        self.assertFalse(page.locator("#participant-current-offer").is_visible())
+                        self.assertTrue(page.locator("#participant-courier-promo").is_visible())
+                        self.assertIn("15 000 ₽",page.locator("#participant-courier-promo").inner_text())
+                        self.assertEqual(page.locator(".participant-courier-cta").get_attribute("href"),
+                                         "https://t.me/AffiliatesAdmin")
+                        self.assertFalse(page.locator("#stats-section").is_visible())
                         self.assertFalse(page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"))
                         page.locator("#participant-next-action").click()
-                        self.assertTrue(page.locator("#participant-offer-dialog").is_visible())
                         self.assertTrue(page.locator("#participant-offers-view").is_visible())
-                        self.assertIn("Вторая карта",page.locator("#participant-offer-dialog").inner_text())
+                        self.assertFalse(page.locator("#participant-offer-dialog").is_visible())
+                        page.locator("#offers .offer-item").first.wait_for()
+                        self.assertEqual(page.locator("#offers .offer-item").count(),4)
+                        page.locator('#participant-nav [data-view="home"]').click()
+                        page.locator('[data-home-category="cards"]').click()
+                        self.assertTrue(page.locator("#participant-offers-view").is_visible())
+                        self.assertFalse(page.locator("#participant-offer-dialog").is_visible())
                         self.assertFalse(errors,errors)
                         page.close()
             finally:
@@ -119,9 +133,12 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.add_init_script(FIXTURE)
                         page.goto(self.base+f"/partners/#tgWebAppData=ui-fixture&state=active&overview={mode}")
                         if mode=="empty":
-                            page.locator("#kpi-total").get_by_text("0",exact=True).wait_for()
+                            page.locator("#kpi-total").evaluate(
+                                "el=>{if(el.textContent!=='0')throw Error('KPI not populated')}")
                             self.assertTrue(page.locator("#participant-home-activity").is_visible())
-                            self.assertIn("Изменений пока нет",page.locator("#participant-home-activity-list").inner_text())
+                            self.assertIn("Пока нет изменений",page.locator("#participant-home-activity-list").inner_text())
+                            self.assertFalse(page.locator("#stats-section").is_visible())
+                            self.assertTrue(page.locator("#participant-next-action").is_visible())
                         else:
                             page.locator(".participant-offer-state-error").wait_for(state="attached")
                             self.assertFalse(page.locator("#participant-home-activity").is_visible())
@@ -166,22 +183,21 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.on("pageerror", lambda exc: errors.append(str(exc)))
                         page.add_init_script(FIXTURE)
                         page.goto(self.base + "/partners/#tgWebAppData=ui-fixture&state=active")
-                        page.locator("#kpi-total").get_by_text("4", exact=True).wait_for()
-                        self.assertTrue(page.locator("#stats-section").is_visible())
+                        page.locator("#participant-nav").wait_for(state="visible")
+                        page.wait_for_function("document.querySelector('#kpi-total').textContent.trim()==='4'")
+                        self.assertFalse(page.locator("#stats-section").is_visible())
                         self.assertTrue(page.locator("#participant-nav").is_visible())
                         self.assertFalse(page.locator("#participant-access-summary").is_visible())
-                        self.assertEqual(page.locator("#participant-next-title").inner_text(),"Продолжить работу")
-                        self.assertTrue(page.locator(".participant-stats-disclaimer").is_visible())
-                        self.assertFalse(page.locator(".participant-stats-disclaimer p").is_visible())
-                        page.locator(".participant-stats-disclaimer summary").click()
-                        self.assertIn("не означает начисление",page.locator(".participant-stats-disclaimer").inner_text())
+                        self.assertIn("Зарабатывайте на банковских продуктах.",
+                                      page.locator("#participant-next-title").inner_text())
+                        self.assertEqual(page.locator(".participant-category-tile").count(),4)
+                        self.assertTrue(page.locator("#participant-courier-promo").is_visible())
+                        self.assertFalse(page.locator("#participant-current-offer").is_visible())
                         self.assertEqual(page.locator("#kpi-total").inner_text(), "4")
                         self.assertEqual(page.locator("#kpi-in-progress").inner_text(), "1")
                         self.assertEqual(page.locator("#kpi-submitted").inner_text(), "1")
                         self.assertEqual(page.locator("#kpi-completed").inner_text(), "1")
-                        self.assertLess(
-                            page.locator("#participant-kpis .metric").first.bounding_box()["height"], 110
-                        )
+                        self.assertEqual(page.locator("#participant-kpis .metric").count(),4)
                         page.locator('#participant-nav [data-view="offers"]').click()
                         self.assertTrue(page.locator("#participant-offers-view").is_visible())
                         help_panel = page.locator(".participant-help")
@@ -351,7 +367,9 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         if state == "unregistered":
                             self.assertTrue(page.locator("#register-form").is_visible())
                             self.assertFalse(page.locator("#hero-cta").is_visible())
-                            self.assertTrue(page.locator("#register-birth-date").is_visible())
+                            self.assertEqual(page.locator("#register-birth-date").count(),0)
+                            for checkbox in ("#consent","#register-terms-consent","#register-adult-confirmed"):
+                                self.assertTrue(page.locator(checkbox).is_visible())
                             self.assertTrue(page.locator("#register-submit").is_visible())
                         else:
                             self.assertTrue(page.locator("#pending-panel").is_visible())
@@ -375,7 +393,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.locator('#participant-nav [data-view="offers"]').click()
                         if mode == "empty":
                             page.locator(".participant-offer-state-empty").wait_for()
-                            self.assertIn("не назначил",page.locator("#offers").inner_text())
+                            self.assertIn("нет опубликованных офферов",page.locator("#offers").inner_text())
                             self.assertFalse(page.locator("#offer-controls").is_visible())
                             self.assertEqual(page.locator("#kpi-total").inner_text(),"0")
                         else:

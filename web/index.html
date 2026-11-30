@@ -15,6 +15,12 @@
   <div class="shell">
     <header class="top participant-top">
       <a class="brand" href="/partners/" aria-label="The Affiliates Partners"><span>THE AFFILIATES<small>PARTNERS</small></span></a>
+      <div class="participant-header-actions">
+        <a id="participant-header-support" class="participant-header-support" data-support-link href="https://t.me/AffiliatesAdmin" target="_blank" rel="noopener noreferrer" aria-label="Написать в поддержку The Affiliates">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="12.5" width="4" height="7" rx="2"/><rect x="17.5" y="12.5" width="4" height="7" rx="2"/><path d="M19.5 19.5c0 2-3.4 3-7.5 3h-2"/></svg>
+          <span>Поддержка</span>
+        </a>
+      </div>
     </header>
     <main id="top">
       <section class="hero participant-hero" aria-labelledby="participant-headline">
@@ -143,21 +149,14 @@
           <span id="status-pill" class="pill">—</span>
         </section>
         <section class="participant-next-step panel" aria-labelledby="participant-next-title">
-          <div class="section-kicker">СЕЙЧАС</div>
-          <h3 id="participant-next-title">Проверяем задания…</h3>
-          <p id="participant-next-description">Здесь появится следующий шаг.</p>
-          <div id="participant-current-offer" class="participant-current-offer" hidden>
-            <span class="participant-home-label">ТЕКУЩИЙ ОФФЕР</span>
-            <strong id="participant-current-offer-name"></strong>
-            <span id="participant-current-offer-status"></span>
+          <div class="participant-bank-hero-art" aria-hidden="true"><span>₽</span></div>
+          <div class="participant-bank-hero-copy">
+            <div class="section-kicker">ЗАРАБОТОК / БАНКОВСКИЕ ПРОДУКТЫ</div>
+            <h3 id="participant-next-title">Зарабатывайте на <em>банковских продуктах.</em></h3>
+            <p>Выбирайте офферы, выполняйте задания и получайте вознаграждение за подтверждённый результат.</p>
+            <div class="participant-bank-hero-amount"><strong>5 000 ₽+</strong><span>Потенциально за несколько заданий. Сумма зависит от выбранных офферов.</span></div>
+            <a class="btn primary" href="#offers" data-go-view="offers" id="participant-next-action">Выполнять задания <span aria-hidden="true">↗</span></a>
           </div>
-          <a class="btn primary" href="#offers" data-go-view="offers" id="participant-next-action">К офферам →</a>
-        </section>
-        <section class="panel participant-support" aria-label="Поддержка">
-          <div class="section-kicker">THE AFFILIATES / ПОДДЕРЖКА</div>
-          <h3>Нужна помощь?</h3>
-          <p>Вопросы по офферам, МФО и выплатам — администратору The Affiliates.</p>
-          <a class="btn ghost" href="https://t.me/AffiliatesAdmin" target="_blank" rel="noopener noreferrer">Написать @AffiliatesAdmin →</a>
         </section>
         <div class="participant-account-cards" id="participant-access-summary">
           <article class="panel participant-status-card">
@@ -167,7 +166,41 @@
           </article>
         </div>
 
-        <section id="stats-section" class="participant-stats" aria-labelledby="stats-heading" hidden>
+        <section class="participant-home-categories" aria-labelledby="participant-category-heading">
+          <div class="participant-section-heading"><div class="section-kicker">НАПРАВЛЕНИЯ</div><h2 id="participant-category-heading">Выберите категорию<span class="heading-period">.</span></h2></div>
+          <div class="participant-category-grid">
+            <button type="button" class="participant-category-tile" data-home-category="rko" aria-label="Смотреть офферы РКО">
+              <span class="participant-category-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 19 17-11 17 11H7Z"/><path d="M10 39h28M7 43h34M13 20v17m10-17v17m11-17v17"/><path d="M18 27h12"/></svg></span>
+              <span class="participant-category-title">РКО</span><span class="participant-category-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button type="button" class="participant-category-tile" data-home-category="mfo" aria-label="Смотреть офферы МФО">
+              <span class="participant-category-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5 11 27h13l-4 16 17-24H24L28 5Z"/><circle cx="36" cy="35" r="6"/></svg></span>
+              <span class="participant-category-title">МФО</span><span class="participant-category-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button type="button" class="participant-category-tile" data-home-category="hr" aria-label="Смотреть офферы HR">
+              <span class="participant-category-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="15" r="6"/><path d="M5 38c0-7 5-12 13-12s13 5 13 12M32 11c5 0 8 4 8 8s-3 7-8 7m2 3c6 1 9 5 9 9"/></svg></span>
+              <span class="participant-category-title">HR</span><span class="participant-category-arrow" aria-hidden="true">↗</span>
+            </button>
+            <button type="button" class="participant-category-tile" data-home-category="cards" aria-label="Смотреть банковские карты">
+              <span class="participant-category-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="38" height="28" rx="6"/><path d="M5 20h38M12 30h10m5 0h5"/></svg></span>
+              <span class="participant-category-title">КАРТЫ</span><span class="participant-category-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </section>
+        <section id="participant-courier-promo" class="participant-courier-promo panel" aria-labelledby="participant-courier-title">
+          <div class="participant-courier-visual" aria-hidden="true">
+            <img src="/partners/courier-affiliates.svg" width="740" height="760" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="participant-courier-content">
+            <span class="participant-courier-new">НОВОЕ ПРЕДЛОЖЕНИЕ</span>
+            <div class="section-kicker">THE AFFILIATES / КУРЬЕРСКАЯ ДОСТАВКА</div>
+            <h3 id="participant-courier-title">Хотели стать курьером? <em>Делайте это с двойной выгодой!</em></h3>
+            <div class="participant-courier-price"><span>ВОЗНАГРАЖДЕНИЕ</span><strong>до 15 000 ₽</strong></div>
+            <p>Условия, ставка и доступность зависят от вашего города. Подробности расскажет администратор.</p>
+            <a class="btn primary participant-courier-cta" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">Заработать <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+        <section id="stats-section" class="participant-stats" aria-labelledby="stats-heading" hidden aria-hidden="true">
           <div class="participant-section-heading"><div class="section-kicker">ПРОГРЕСС</div><h2 id="stats-heading">В цифрах<span class="heading-period">.</span></h2></div>
           <div id="participant-kpis" class="participant-kpi-grid" aria-live="polite">
             <article class="metric"><span>ДОСТУПНО</span><strong id="kpi-total">—</strong></article>
@@ -218,6 +251,10 @@
               </select>
             </label>
           </div>
+          <div id="participant-category-active" class="participant-category-active" hidden>
+            <span>Направление: <strong id="participant-category-active-name">—</strong></span>
+            <button type="button" id="participant-category-clear" aria-label="Показать все категории офферов">Сбросить фильтр ×</button>
+          </div>
           <p id="task-notice" role="status" aria-live="polite" hidden></p>
           <p id="offer-filter-count" class="participant-offer-filter-count" role="status" hidden></p>
           <div id="offers" aria-live="polite"><p class="muted">Загружаем доступные офферы…</p></div>
@@ -252,7 +289,7 @@
               <article><span>НАЧИСЛЕНО ЗА ВСЁ ВРЕМЯ</span><strong id="statistics-accrued">—</strong></article>
             </div>
             <p>Выплачено — только подтверждённые реальные выплаты из финансового реестра, включая реферальные средства. Потенциальные ставки сюда не входят.</p>
-            <a class="btn primary" href="#profile" data-go-view="profile">Финансы и запрос выплаты →</a>
+            <a class="btn primary" id="activity-finance-cta" href="#profile" data-go-view="profile" data-focus-payout>Финансы и запрос выплаты →</a>
           </section>
           <section class="panel participant-statistics-panel" aria-labelledby="statistics-stages-title">
             <div class="section-kicker">МОЙ ПРОГРЕСС</div>
@@ -305,9 +342,25 @@
             </div>
           </details>
         </section>
+        <section id="participant-profile-support" class="panel participant-profile-support" aria-labelledby="participant-profile-support-heading">
+          <div class="section-kicker">СВЯЗЬ С КОМАНДОЙ</div>
+          <h2 id="participant-profile-support-heading">Поддержка The Affiliates</h2>
+          <p>Поможем с выполнением оффера, подтверждением этапа или вопросами по выплатам.</p>
+          <a class="btn ghost" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="12.5" width="4" height="7" rx="2"/><rect x="17.5" y="12.5" width="4" height="7" rx="2"/><path d="M20 19.5c0 2-4 3-8 3"/></svg>
+            Написать в поддержку ↗
+          </a>
+        </section>
+        <section id="participant-finance-entry" class="panel participant-finance-entry" hidden aria-labelledby="participant-finance-entry-title">
+          <div class="section-kicker">ВЫПЛАТЫ / THE AFFILIATES</div>
+          <h2 id="participant-finance-entry-title">Запросить выплату</h2>
+          <p>Посмотрите подтверждённый баланс ниже. После создания заявки передайте её номер администратору для обработки.</p>
+          <a class="btn ghost" href="#participant-finance-panel" data-scroll-target="participant-finance-panel">Перейти к запросу выплаты ↓</a>
+          <a class="participant-finance-entry-support" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">Связаться с администратором ↗</a>
+        </section>
         <section id="participant-finance-panel" class="panel participant-finance-panel" hidden aria-labelledby="participant-finance-heading">
           <div class="section-kicker">БАЛАНС / УЧЁТ</div>
-          <h2 id="participant-finance-heading">Мои финансы<span class="heading-period">.</span></h2>
+          <h2 id="participant-finance-heading" tabindex="-1">Мои финансы<span class="heading-period">.</span></h2>
           <p class="participant-profile-explain">Только подтверждённые начисления. Ставки офферов и отправленные отчёты не являются балансом.</p>
           <div class="participant-finance-stats">
             <div><span>ДОСТУПНО</span><strong id="finance-available">—</strong></div>
