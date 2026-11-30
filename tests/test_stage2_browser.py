@@ -50,6 +50,7 @@ class Stage2LeadBrowserTests(unittest.TestCase):
                         page.locator("#participant-nav").wait_for(state="visible")
                         page.locator('#participant-nav [data-view="offers"]').click()
                         page.locator(".participant-offers .offer-item").first.locator(".participant-offer-detail-button").click()
+                        page.locator(".participant-offer-timeline-disclosure").evaluate("node => node.open = true")
                         timeline=page.locator(".participant-offer-timeline")
                         timeline.get_by_text("Отправил заявку",exact=True).wait_for()
                         self.assertEqual(timeline.locator(".participant-timeline-entry").count(),1)

@@ -236,7 +236,7 @@
         <header class="participant-screen-intro participant-screen-offers" aria-labelledby="offers-heading">
           <div class="participant-screen-index" aria-hidden="true">02 <span>/ 04</span></div>
           <div class="section-kicker">THE AFFILIATES / ОФФЕРЫ</div>
-          <h1 id="offers-heading">Мои <em>офферы<span class="heading-period">.</span></em></h1>
+          <h1 id="offers-heading">Все <em>офферы<span class="heading-period">.</span></em></h1>
           <p id="offers-description" class="visually-hidden">Ваши активные задания и условия.</p>
           <span class="participant-screen-decoration" aria-hidden="true">◎</span>
         </header>
@@ -283,27 +283,27 @@
             <h1 id="statistics-screen-title">Моя <em>активность<span class="heading-period">.</span></em></h1>
           </header>
           <section class="panel participant-statistics-panel" aria-labelledby="statistics-potential-title">
-            <div class="section-kicker">ПОТЕНЦИАЛЬНО / НЕ БАЛАНС</div>
-            <h2 id="statistics-potential-title">По доступным и назначенным офферам</h2>
-            <p>Учитываются все доступные опубликованные предложения, включая ещё не взятые в работу: например, девять предложений по 1 000 ₽ дают потенциал до 9 000 ₽. Офферы в работе и завершённые учитываются отдельно. Это ориентир, а не подтверждённый доход или гарантия выплаты.</p>
+            <div class="section-kicker">ПОТЕНЦИАЛ / НЕ БАЛАНС</div>
+            <h2 id="statistics-potential-title">Возможный доход по офферам</h2>
+            <p>Расчёт по опубликованным и назначенным предложениям. Это ориентир, а не начисленные средства.</p>
             <div class="participant-statistics-grid">
-              <article><span>ДОСТУПНЫЕ ПРЕДЛОЖЕНИЯ ДО</span><strong id="statistics-not-started">—</strong></article>
-              <article><span>В РАБОТЕ / НА ПРОВЕРКЕ</span><strong id="statistics-in-work">—</strong></article>
-              <article><span>ЗАВЕРШЕНО / ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ</span><strong id="statistics-hold">—</strong></article>
+              <article><span>ЕЩЁ НЕ НАЧАТО / ДО</span><strong id="statistics-not-started">—</strong></article>
+              <article><span>В РАБОТЕ И НА ПРОВЕРКЕ</span><strong id="statistics-in-work">—</strong></article>
+              <article><span>ЗАВЕРШЕНО ВРУЧНУЮ / ОЖИДАЕТ НАЧИСЛЕНИЯ</span><strong id="statistics-hold">—</strong></article>
             </div>
-            <p>Ручная отметка «Завершено» не подтверждает выполнение банковского условия. Офферы с подтверждёнными начислениями исключены из потенциальных сумм.</p>
+            <p>Статус «Завершено» сам по себе не подтверждает начисление.</p>
           </section>
           <section class="panel participant-statistics-panel" aria-labelledby="statistics-verified-title">
             <div class="section-kicker">ПОДТВЕРЖДЁННЫЕ ФИНАНСЫ</div>
-            <h2 id="statistics-verified-title">Фактический учёт</h2>
+            <h2 id="statistics-verified-title">Подтверждённые средства</h2>
             <div class="participant-statistics-grid">
               <article class="stat-emphasis"><span>ДОСТУПНО К ЗАПРОСУ</span><strong id="statistics-available">—</strong></article>
               <article><span>НА ЗАПРОСАХ / ЗАРЕЗЕРВИРОВАНО</span><strong id="statistics-reserved">—</strong></article>
               <article><span>УЖЕ ВЫПЛАЧЕНО</span><strong id="statistics-paid">—</strong></article>
               <article><span>НАЧИСЛЕНО ЗА ВСЁ ВРЕМЯ</span><strong id="statistics-accrued">—</strong></article>
             </div>
-            <p>Выплачено — только подтверждённые реальные выплаты из финансового реестра, включая реферальные средства. Потенциальные ставки сюда не входят.</p>
-            <a class="btn primary" id="activity-finance-cta" href="#profile" data-go-view="profile" data-focus-payout>Финансы и запрос выплаты →</a>
+            <p>Только суммы из финансового реестра, включая подтверждённые реферальные начисления.</p>
+            <a class="btn primary" id="activity-finance-cta" href="#profile" data-go-view="profile" data-focus-payout>К выплатам в профиле →</a>
           </section>
           <section class="panel participant-statistics-panel" aria-labelledby="statistics-stages-title">
             <div class="section-kicker">МОЙ ПРОГРЕСС</div>
@@ -326,7 +326,7 @@
         </header>
         <section id="referral-panel" class="panel" hidden>
           <div class="section-kicker">ПРИГЛАШЕНИЯ / 15%</div><h2>Пригласить участника</h2>
-          <p>Реферальные 15% начисляются дополнительно к вознаграждению приглашённого после его фактической выплаты. Владелец, администратор и менеджер не получают 15% по своим ссылкам.</p>
+          <p>Получайте дополнительные 15% после фактической выплаты приглашённому. Для владельца, администратора и менеджера реферальный процент не действует.</p>
           <div class="copy-row"><input id="referral-link" readonly aria-label="Реферальная ссылка"><button class="btn primary" type="button" id="copy-referral">Копировать</button></div>
           <p id="referral-message" role="status" class="muted"></p>
           <div class="participant-referral-summary" id="participant-referral-summary" hidden>
@@ -359,7 +359,7 @@
         <section id="participant-profile-support" class="panel participant-profile-support" aria-labelledby="participant-profile-support-heading">
           <div class="section-kicker">СВЯЗЬ С КОМАНДОЙ</div>
           <h2 id="participant-profile-support-heading">Поддержка The Affiliates</h2>
-          <p>Поможем с выполнением оффера, подтверждением этапа или вопросами по выплатам.</p>
+          <p>Вопросы по офферам, этапам и выплатам.</p>
           <a class="btn ghost" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="12.5" width="4" height="7" rx="2"/><rect x="17.5" y="12.5" width="4" height="7" rx="2"/><path d="M20 19.5c0 2-4 3-8 3"/></svg>
             Написать в поддержку ↗
@@ -368,14 +368,14 @@
         <section id="participant-finance-entry" class="panel participant-finance-entry" hidden aria-labelledby="participant-finance-entry-title">
           <div class="section-kicker">ВЫПЛАТЫ / THE AFFILIATES</div>
           <h2 id="participant-finance-entry-title">Запросить выплату</h2>
-          <p>Посмотрите подтверждённый баланс ниже. После создания заявки передайте её номер администратору для обработки.</p>
+          <p>Проверьте доступный баланс и создайте заявку ниже. Её номер потребуется администратору.</p>
           <a class="btn ghost" href="#participant-finance-panel" data-scroll-target="participant-finance-panel">Перейти к запросу выплаты ↓</a>
           <a class="participant-finance-entry-support" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">Связаться с администратором ↗</a>
         </section>
         <section id="participant-finance-panel" class="panel participant-finance-panel" hidden aria-labelledby="participant-finance-heading">
           <div class="section-kicker">БАЛАНС / УЧЁТ</div>
           <h2 id="participant-finance-heading" tabindex="-1">Мои финансы<span class="heading-period">.</span></h2>
-          <p class="participant-profile-explain">Только подтверждённые начисления. Ставки офферов и отправленные отчёты не являются балансом.</p>
+          <p class="participant-profile-explain">Баланс включает только подтверждённые начисления, а не ставки офферов или отправленные отчёты.</p>
           <div class="participant-finance-stats">
             <div><span>ДОСТУПНО</span><strong id="finance-available">—</strong></div>
             <div><span>ЗАРЕЗЕРВИРОВАНО</span><strong id="finance-reserved">—</strong></div>

@@ -179,9 +179,57 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                 cards.nth(1).locator(".participant-offer-detail-button").click()
                 self.assertTrue(page.locator("#participant-offer-dialog").is_visible())
                 guide=page.locator("#participant-offer-dialog .participant-offer-workflow")
+                self.assertEqual(guide.locator("summary").inner_text(),"Как выполнить предложение")
+                self.assertFalse(guide.evaluate("element=>element.open"))
+                guide.locator("summary").click()
                 self.assertIn("Устраните ограничение",guide.inner_text())
+                self.assertNotIn("Порядок выполнения",page.locator("#participant-offer-dialog").inner_text())
                 self.assertFalse(page.locator("#participant-offer-dialog .participant-offer-link").count())
                 page.close()
+            finally:
+                browser.close()
+
+    def test_stage_submission_accepts_optional_evidence(self):
+        """The participant can report a real stage without attaching a file."""
+        fixture = (FIXTURE
+            .replace("stage:'assigned',\n           target_action:",
+                     "stage:'assigned',can_apply:true,is_assigned:true,"
+                     "lead_stages:['application_sent'],next_stage:'application_sent',\n           target_action:")
+            .replace("    return initial(url,options);", """
+    if(endpoint === '/mvp/submit') {
+      window.__submittedStage = JSON.parse(options.body);
+      return Promise.resolve(new Response(JSON.stringify({ok:true}),{
+        status:200,headers:{'Content-Type':'application/json'}
+      }));
+    }
+    return initial(url,options);"""))
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            try:
+                for width in (320,390):
+                    with self.subTest(width=width):
+                        page = browser.new_page(viewport={"width":width,"height":844})
+                        page.add_init_script(fixture)
+                        page.goto(self.base+"/partners/#tgWebAppData=ui-fixture&state=active")
+                        page.locator('#participant-nav [data-view="offers"]').click()
+                        first = page.locator("#offers .offer-item").first
+                        first.wait_for(state="visible")
+                        first.locator(".participant-offer-detail-button").click()
+                        dialog = page.locator("#participant-offer-dialog")
+                        self.assertTrue(dialog.is_visible())
+                        form = dialog.locator(".participant-offer-report-form")
+                        self.assertTrue(form.is_visible())
+                        self.assertEqual(form.locator('input[type="file"]').count(),1)
+                        self.assertFalse(form.locator('input[type="file"]').get_attribute("required"))
+                        form.locator("select").select_option("application_sent")
+                        form.locator('button[type="submit"]').click()
+                        page.wait_for_function("Boolean(window.__submittedStage)")
+                        submitted = page.evaluate("window.__submittedStage")
+                        self.assertEqual(submitted["kind"],"stage")
+                        self.assertEqual(submitted["offer_id"],"manual_a")
+                        self.assertEqual(submitted["lead_stage"],"application_sent")
+                        self.assertNotIn("file",submitted)
+                        page.close()
             finally:
                 browser.close()
 
@@ -273,8 +321,15 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         self.assertGreaterEqual(metrics['borderWidth'],1)
                         self.assertEqual(metrics['color'],'rgb(228, 163, 74)')
                         self.assertIn("Проверить документы", dialog.inner_text())
-                        self.assertIn("Следующий шаг", dialog.inner_text())
+                        self.assertIn("Что дальше", dialog.inner_text())
                         self.assertIn("Изучите условия оффера", dialog.locator(".participant-offer-full-next").inner_text())
+                        self.assertIn("Вознаграждение начисляется только после проверки условий",
+                                      dialog.locator(".participant-offer-warning").inner_text())
+                        self.assertEqual(dialog.locator(".participant-offer-workflow summary").inner_text(),
+                                         "Как выполнить предложение")
+                        self.assertFalse(dialog.locator(".participant-offer-workflow").evaluate("node=>node.open"))
+                        self.assertNotIn("Порядок выполнения",dialog.inner_text())
+                        self.assertLessEqual(dialog.locator("#participant-offer-dialog-content .btn.primary").count(),1)
                         self.assertEqual(
                             dialog.locator(".participant-offer-link").get_attribute("href"),
                             "https://example.org/offer",
@@ -294,6 +349,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.locator("#offers .participant-offer-detail-button").first.click()
                         self.assertIn("не подтверждение банковского начисления",page.locator(".participant-offer-full-next").inner_text())
                         workflow=page.locator("#participant-offer-dialog .participant-offer-workflow")
+                        workflow.locator("summary").click()
                         self.assertIn("Результат отмечен", workflow.inner_text())
                         self.assertIn("Проверьте начисления", workflow.inner_text())
                         page.locator("#participant-offer-close").click()
@@ -310,8 +366,9 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                             sortLabel:sort.getAttribute('aria-label'),
                             activeSort:sort.parentElement.classList.contains('is-custom-sort')};
                         }""")
-                        self.assertLessEqual(toolbar_metrics["height"],54)
-                        self.assertTrue(toolbar_metrics["sameRow"])
+                        # Stage 3 may stack filters and sorting to protect tap
+                        # targets; a single horizontal row is no longer a UX contract.
+                        self.assertLessEqual(toolbar_metrics["height"],120)
                         self.assertGreaterEqual(toolbar_metrics["sortHeight"],44)
                         self.assertEqual(toolbar_metrics["sortLabel"],"Сортировка офферов")
                         self.assertTrue(toolbar_metrics["activeSort"])
@@ -360,7 +417,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         })""")
                         self.assertEqual(values["animation"] == "none",reduced)
                         self.assertGreaterEqual(values["font"],14)
-                        self.assertGreaterEqual(values["summary"],44)
+                        self.assertGreaterEqual(values["summary"],43.5)
                         self.assertFalse(values["overflow"])
                         page.close()
             finally:

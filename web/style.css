@@ -5035,3 +5035,426 @@ dialog select,dialog input { max-width:100%; }
 .participant-app #participant-home #participant-home-activity {
   display:none!important;
 }
+
+/* Mini App phase 3 — offers, activity and profile: compact, non-overlapping views. */
+.participant-app #participant-home #participant-home-activity {display:none!important;}
+.participant-app #participant-offers-view,
+.participant-app #participant-statistics-view,
+.participant-app #participant-profile-view {
+  min-width:0;
+  padding-bottom:clamp(28px,5vw,44px);
+}
+.participant-app #participant-offers-view .participant-screen-intro,
+.participant-app #participant-statistics-view .participant-screen-intro,
+.participant-app #participant-profile-view .participant-screen-intro {
+  position:relative;min-width:0;min-height:0;
+  margin:0 0 15px;padding:20px 24px;
+  border-radius:20px;overflow:hidden;
+  background:linear-gradient(130deg,rgba(228,163,74,.065),transparent 65%),#151719;
+  border:1px solid rgba(255,255,255,.11);
+}
+.participant-app #participant-offers-view .participant-screen-intro h1,
+.participant-app #participant-statistics-view .participant-screen-intro h1,
+.participant-app #participant-profile-view .participant-screen-intro h1 {
+  margin:7px 0 0;max-width:100%;
+  font-size:clamp(23px,3.8vw,33px);line-height:1.26;
+  letter-spacing:-.04em;overflow-wrap:break-word;
+}
+.participant-app #participant-offers-view .participant-screen-decoration,
+.participant-app #participant-profile-view .participant-screen-decoration {
+  opacity:.25;pointer-events:none;
+}
+.participant-app #participant-offers-view > .participant-screen-offers + #offers-section {
+  margin-top:12px;
+}
+.participant-app #offers-section {
+  min-width:0;padding:clamp(15px,2.4vw,25px);
+  border-radius:21px;border-color:rgba(255,255,255,.13);
+}
+.participant-app #offers-section .participant-help,
+.participant-app #offers-section .participant-summary-help {
+  box-sizing:border-box;min-width:0;margin:0 0 14px;
+  padding:0 12px;border:1px solid rgba(255,255,255,.12);
+  border-radius:13px;background:rgba(255,255,255,.027);
+}
+.participant-app #offers-section :is(.participant-help,.participant-summary-help) summary {
+  display:flex;align-items:center;min-height:44px;
+  padding:9px 0;cursor:pointer;font-size:12px;line-height:1.45;
+}
+.participant-app #offers-section .participant-offer-controls {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:nowrap;gap:10px;min-width:0;margin:0 0 12px;
+}
+.participant-app #offers-section .participant-offer-filter {
+  display:flex;flex:1 1 auto;min-width:0;gap:6px;
+  flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:thin;padding:2px 0 5px;
+}
+.participant-app #offers-section .participant-offer-filter button {
+  box-sizing:border-box;flex:0 0 auto;min-width:0;
+  min-height:44px;padding:8px 11px;border-radius:11px;
+  white-space:nowrap;line-height:1.3;font-size:11px;
+}
+.participant-app #offers-section .participant-offer-sort-label {
+  box-sizing:border-box;flex:0 0 45px;min-width:45px;height:45px;
+}
+.participant-app #offers-section #offer-filter-count {
+  margin:4px 0 12px;font-size:11px;line-height:1.5;
+}
+.participant-app #offers-section #offers {
+  display:grid;gap:11px;min-width:0;
+}
+.participant-app #offers-section .offer-item.offer-editorial-dark {
+  box-sizing:border-box;min-width:0;
+  padding:19px 20px;border-radius:18px;
+  border-color:rgba(255,255,255,.15);
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 12px 30px rgba(0,0,0,.26);
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-summary {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:15px;align-items:center;margin:0;padding:0 0 15px;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-top {
+  gap:7px;min-width:0;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-top h3 {
+  max-width:100%;margin:0;font-size:clamp(17px,2.4vw,24px);
+  line-height:1.33;letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-target {
+  margin-top:9px;gap:5px;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-target strong {
+  font-size:12px;line-height:1.5;overflow-wrap:anywhere;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-payment {
+  box-sizing:border-box;min-width:0;max-width:100%;
+  padding:12px 14px;border-radius:13px;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-payment strong {
+  display:block;font-size:clamp(19px,2.7vw,27px);
+  line-height:1.3;white-space:normal;overflow-wrap:anywhere;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-editorial-footer {
+  gap:10px;padding-top:13px;
+}
+.participant-app #offers-section .offer-editorial-dark .participant-offer-detail-button {
+  box-sizing:border-box;min-height:46px;max-width:100%;
+  margin:0;padding:10px 15px;line-height:1.4;
+  white-space:normal;
+}
+.participant-app #offers-section .participant-offer-next-step {
+  display:flex;flex-direction:column;gap:7px;min-width:0;
+  margin:12px 0;padding:12px 14px;border-radius:12px;
+  background:rgba(228,163,74,.065);
+  border:1px solid rgba(228,163,74,.25);
+  color:#DCD8D2;font-size:12px;line-height:1.55;
+  overflow-wrap:anywhere;
+}
+.participant-app #offers-section .participant-offer-next-step :is(strong,b) {
+  color:var(--accent-amber,#E4A34A);
+}
+.participant-app #participant-offer-dialog {
+  box-sizing:border-box;width:min(600px,calc(100vw - 24px));
+  max-width:600px;max-height:calc(100dvh - 34px);
+  min-width:0;padding:21px 22px 24px;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  border-radius:20px;
+  background:#181A1D;border:1px solid rgba(255,255,255,.22);
+}
+.participant-app #participant-offer-dialog::backdrop {
+  background:rgba(2,3,4,.78);backdrop-filter:blur(5px);
+}
+.participant-app #participant-offer-dialog :is(h2,h3,p) {
+  max-width:100%;overflow-wrap:break-word;
+}
+.participant-app #participant-offer-dialog .participant-offer-dialog-head {
+  gap:12px;margin-bottom:12px;align-items:flex-start;
+}
+.participant-app #participant-offer-dialog :is(button,.btn,a[role="button"],input,select,textarea) {
+  box-sizing:border-box;max-width:100%;
+}
+.participant-app #participant-offer-dialog :is(button,.btn,a[role="button"]) {
+  min-height:44px;white-space:normal;line-height:1.4;
+}
+.participant-app #participant-offer-dialog .participant-offer-next-step {
+  display:grid;gap:8px;min-width:0;
+  margin:14px 0;padding:15px;border-radius:13px;
+  border:1px solid rgba(228,163,74,.32);
+  background:rgba(228,163,74,.065);
+  color:#E6E2DD;font-size:12px;line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.participant-app #participant-offer-dialog .participant-offer-next-step :is(strong,b) {
+  color:var(--accent-amber,#E4A34A);
+}
+.participant-app #participant-offer-dialog .participant-summary-help {
+  min-width:0;margin:10px 0;padding:10px 13px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;background:rgba(255,255,255,.025);
+}
+.participant-app #participant-offer-dialog .participant-summary-help summary {
+  display:flex;align-items:center;min-height:44px;
+  cursor:pointer;font-size:12px;line-height:1.5;
+}
+.participant-app #participant-offer-dialog :is(button,.btn,a):focus-visible {
+  outline:3px solid var(--accent-amber,#E4A34A);outline-offset:3px;
+}
+
+/* Activity: clear separation of indicative income, real ledger and stages. */
+.participant-app #participant-statistics-view {
+  display:grid;align-content:start;gap:13px;
+}
+.participant-app #participant-statistics-view[hidden] {display:none!important;}
+.participant-app #participant-statistics-view .participant-screen-intro {margin-bottom:0;}
+.participant-app #participant-statistics-view .participant-statistics-panel {
+  box-sizing:border-box;display:grid;gap:12px;
+  min-width:0;padding:clamp(16px,2.5vw,24px);
+  border-radius:19px;border-color:rgba(255,255,255,.14);
+}
+.participant-app #participant-statistics-view .participant-statistics-panel > .section-kicker {
+  color:#CDB08D;letter-spacing:.07em;
+}
+.participant-app #participant-statistics-view .participant-statistics-panel h2 {
+  margin:0;font-size:clamp(17px,2.5vw,23px);
+  line-height:1.36;letter-spacing:-.02em;
+}
+.participant-app #participant-statistics-view .participant-statistics-panel p {
+  margin:0;color:#B7B8BA;font-size:12px;line-height:1.65;
+}
+.participant-app #participant-statistics-view .participant-statistics-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+  min-width:0;
+}
+.participant-app #participant-statistics-view .participant-statistics-grid article,
+.participant-app #participant-statistics-view .participant-statistics-counts > div {
+  box-sizing:border-box;display:grid;align-content:center;
+  min-width:0;min-height:86px;padding:13px;gap:8px;
+  border-radius:14px;border:1px solid rgba(255,255,255,.13);
+  background:rgba(255,255,255,.035);
+}
+.participant-app #participant-statistics-view .participant-statistics-grid span,
+.participant-app #participant-statistics-view .participant-statistics-counts span {
+  font-size:10px;line-height:1.45;letter-spacing:.04em;
+  color:#AAAEB1;overflow-wrap:anywhere;
+}
+.participant-app #participant-statistics-view .participant-statistics-grid strong,
+.participant-app #participant-statistics-view .participant-statistics-counts strong {
+  color:#F7F7F5;font-family:var(--font-display);
+  font-size:clamp(14px,2.4vw,20px);line-height:1.35;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.participant-app #participant-statistics-view .participant-statistics-grid .stat-emphasis {
+  border-color:rgba(228,163,74,.37);
+  background:linear-gradient(130deg,rgba(228,163,74,.13),rgba(228,163,74,.025));
+}
+.participant-app #participant-statistics-view .participant-statistics-grid .stat-emphasis strong {
+  color:var(--accent-amber,#E4A34A);
+}
+.participant-app #participant-statistics-view .participant-statistics-counts {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+  min-width:0;
+}
+.participant-app #participant-statistics-view #activity-finance-cta {
+  box-sizing:border-box;min-height:46px;max-width:100%;
+  justify-self:start;padding:11px 16px;white-space:normal;
+  line-height:1.4;
+}
+.participant-app #participant-statistics-view :is(a,button):focus-visible {
+  outline:3px solid var(--accent-amber,#E4A34A);outline-offset:3px;
+}
+
+/* Profile: referral, copy, accounting and payout forms use one rhythm. */
+.participant-app #participant-profile-view {
+  display:grid;align-content:start;gap:13px;
+}
+.participant-app #participant-profile-view[hidden] {display:none!important;}
+.participant-app #participant-profile-view .participant-screen-intro {margin-bottom:0;}
+.participant-app #participant-profile-view > :is(#referral-panel,#profile-section,#participant-profile-support,#participant-finance-entry,#participant-finance-panel) {
+  box-sizing:border-box;min-width:0;max-width:100%;
+  margin:0;padding:clamp(16px,2.6vw,24px);
+  border-radius:19px;border-color:rgba(255,255,255,.14);
+}
+.participant-app #participant-profile-view :is(#referral-panel,#profile-section,#participant-finance-panel) h2 {
+  margin:0 0 11px;font-size:clamp(18px,2.6vw,24px);line-height:1.34;
+}
+.participant-app #participant-profile-view :is(#referral-panel,#profile-section,#participant-finance-panel) p {
+  min-width:0;max-width:100%;overflow-wrap:break-word;
+  font-size:12px;line-height:1.65;
+}
+.participant-app #participant-profile-view #referral-panel .copy-row {
+  display:flex;flex-wrap:nowrap;align-items:stretch;
+  gap:8px;min-width:0;max-width:100%;margin:12px 0;
+}
+.participant-app #participant-profile-view #referral-panel .copy-row input {
+  box-sizing:border-box;flex:1 1 auto;width:1px;min-width:0;
+  min-height:46px;padding:10px 12px;font-size:12px;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.participant-app #participant-profile-view #referral-panel .copy-row button {
+  box-sizing:border-box;flex:0 0 auto;min-height:46px;
+  padding:10px 14px;font-size:11px;white-space:normal;
+}
+.participant-app #participant-profile-view .participant-referral-summary {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;min-width:0;margin:14px 0;
+}
+.participant-app #participant-profile-view .participant-referral-summary[hidden] {display:none!important;}
+.participant-app #participant-profile-view .participant-referral-summary > div {
+  box-sizing:border-box;min-width:0;min-height:89px;
+  padding:13px 14px;border-radius:14px;
+}
+.participant-app #participant-profile-view .participant-referral-summary strong {
+  font-size:clamp(15px,3vw,20px);line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.participant-app #participant-profile-view .participant-profile-top {
+  display:flex;align-items:center;gap:14px;min-width:0;
+}
+.participant-app #participant-profile-view .participant-profile-top > div:last-child {
+  min-width:0;overflow-wrap:anywhere;
+}
+.participant-app #participant-profile-view .participant-profile .data-row {
+  display:flex;align-items:baseline;justify-content:space-between;
+  flex-wrap:wrap;gap:6px 12px;min-width:0;
+}
+.participant-app #participant-profile-view .participant-profile .data-row > :last-child {
+  min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.participant-app #participant-profile-view .participant-technical summary {
+  display:flex;align-items:center;min-height:44px;cursor:pointer;
+}
+.participant-app #participant-profile-view #participant-finance-panel .participant-finance-stats {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+.participant-app #participant-profile-view #participant-finance-panel .participant-finance-stats > div {
+  box-sizing:border-box;min-width:0;min-height:86px;
+  padding:12px;gap:7px;border-radius:13px;
+}
+.participant-app #participant-profile-view #participant-finance-panel .participant-finance-stats strong {
+  overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+}
+.participant-app #participant-profile-view #participant-finance-panel .participant-finance-request {
+  box-sizing:border-box;min-width:0;max-width:100%;
+  padding:14px;border-radius:14px;
+}
+.participant-app #participant-profile-view #participant-finance-panel :is(input,select,textarea) {
+  box-sizing:border-box;min-width:0;max-width:100%;
+}
+.participant-app #participant-profile-view :is(button,.btn,a[role="button"]) {
+  min-height:44px;white-space:normal;line-height:1.4;
+}
+.participant-app #participant-profile-view :is(button,a,input,select,textarea):focus-visible {
+  outline:3px solid var(--accent-amber,#E4A34A);outline-offset:2px;
+}
+.participant-app #participant-profile-view #participant-finance-panel {
+  scroll-margin-top:24px;
+  scroll-margin-bottom:calc(var(--dock-action-height,46px) + var(--tg-safe-bottom,0px) + 72px);
+}
+
+@media(max-width:740px) {
+  .participant-app #participant-offers-view,
+  .participant-app #participant-statistics-view,
+  .participant-app #participant-profile-view {
+    padding-bottom:calc(108px + var(--tg-safe-bottom,0px) + env(safe-area-inset-bottom,0px));
+  }
+  .participant-app #participant-offers-view .participant-screen-intro,
+  .participant-app #participant-statistics-view .participant-screen-intro,
+  .participant-app #participant-profile-view .participant-screen-intro {
+    margin-bottom:11px;padding:16px 17px;border-radius:17px;
+  }
+  .participant-app #participant-offers-view .participant-screen-intro h1,
+  .participant-app #participant-statistics-view .participant-screen-intro h1,
+  .participant-app #participant-profile-view .participant-screen-intro h1 {
+    font-size:clamp(22px,6vw,27px);line-height:1.28;
+  }
+  .participant-app #participant-offers-view > .participant-screen-offers + #offers-section {
+    margin-top:0;
+  }
+  .participant-app #offers-section {padding:14px 12px;border-radius:17px;}
+  .participant-app #offers-section .offer-item.offer-editorial-dark {
+    padding:16px 14px;border-radius:15px;
+  }
+  .participant-app #offers-section .offer-editorial-dark .participant-offer-summary {
+    grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:12px;
+  }
+  .participant-app #offers-section .offer-editorial-dark .participant-offer-payment {
+    width:max-content;max-width:100%;padding:11px 12px;
+  }
+  .participant-app #offers-section .offer-editorial-dark .participant-offer-editorial-footer {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+  }
+  .participant-app #offers-section .offer-editorial-dark .participant-offer-detail-button {
+    width:100%;min-height:46px;
+  }
+  .participant-app #participant-offer-dialog {
+    width:calc(100vw - 16px);max-width:calc(100vw - 16px);
+    max-height:calc(100dvh - 24px);padding:16px 13px 18px;border-radius:17px;
+  }
+  .participant-app #participant-statistics-view .participant-statistics-panel,
+  .participant-app #participant-profile-view > :is(#referral-panel,#profile-section,#participant-profile-support,#participant-finance-entry,#participant-finance-panel) {
+    padding:16px 14px;border-radius:17px;
+  }
+  .participant-app #participant-statistics-view .participant-statistics-grid article,
+  .participant-app #participant-statistics-view .participant-statistics-counts > div,
+  .participant-app #participant-profile-view #participant-finance-panel .participant-finance-stats > div {
+    min-height:80px;padding:11px 10px;
+  }
+  .participant-app #participant-statistics-view #activity-finance-cta {
+    justify-self:stretch;width:100%;
+  }
+  .participant-app #participant-profile-view #referral-panel .copy-row {
+    gap:7px;
+  }
+  .participant-app #participant-profile-view #referral-panel .copy-row button {
+    padding:9px 11px;
+  }
+}
+@media(max-width:340px) {
+  .participant-app #offers-section .participant-offer-controls {gap:6px;}
+  .participant-app #offers-section .participant-offer-filter button {padding:8px 9px;}
+  .participant-app #offers-section .participant-offer-sort-label {flex-basis:44px;min-width:44px;}
+  .participant-app #participant-profile-view #referral-panel .copy-row {
+    display:grid;grid-template-columns:minmax(0,1fr);
+  }
+  .participant-app #participant-profile-view #referral-panel .copy-row input {width:100%;}
+  .participant-app #participant-profile-view #referral-panel .copy-row button {width:100%;}
+  .participant-app #participant-profile-view .participant-referral-summary > div {padding:11px 10px;}
+}
+
+/* A personal referral URL must remain legible on a phone. */
+@media(max-width:740px) {
+  .participant-app #participant-profile-view #referral-panel .copy-row {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+  }
+  .participant-app #participant-profile-view #referral-panel .copy-row input {
+    display:block;box-sizing:border-box;width:100%;min-width:0;min-height:46px;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .participant-app #participant-profile-view #referral-panel .copy-row button {
+    box-sizing:border-box;width:100%;min-height:46px;
+  }
+}
+
+/* Optional explanations and stage history stay accessible without crowding actions. */
+.participant-app #participant-offer-dialog :is(.participant-offer-workflow,.participant-offer-stages-details,.participant-offer-timeline-disclosure) {
+  display:block;min-width:0;margin:13px 0;
+  padding:0;border:1px solid rgba(228,163,74,.24);
+  border-radius:14px;background:rgba(255,255,255,.025);
+}
+.participant-app #participant-offer-dialog :is(.participant-offer-workflow,.participant-offer-stages-details,.participant-offer-timeline-disclosure) > summary {
+  display:list-item;min-height:44px;box-sizing:border-box;
+  padding:12px 15px;color:#E9DBCA;font-size:12px;font-weight:700;
+  line-height:1.55;cursor:pointer;
+}
+.participant-app #participant-offer-dialog :is(.participant-offer-workflow,.participant-offer-stages-details,.participant-offer-timeline-disclosure) > summary:focus-visible {
+  outline:2px solid #E4A34A;outline-offset:3px;border-radius:12px;
+}
+.participant-app #participant-offer-dialog .participant-offer-workflow ol,
+.participant-app #participant-offer-dialog .participant-offer-stages-details ol {
+  margin:2px 14px 14px;min-width:0;
+}
+.participant-app #participant-offer-dialog .participant-offer-timeline-disclosure .participant-offer-timeline {
+  margin:0 12px 13px;
+}

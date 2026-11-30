@@ -504,7 +504,9 @@
   };
   let manualEvents=[];
   let participantEventsRequest=0;
+  let participantEventsLoadError=false;
   let activeDetailOfferId=null;
+  let offerTimelineRequest=0;
   let participantActivityVersion=0;
   function offerLogoUrl(offer){
     const url=offer?.logo_url;
@@ -619,7 +621,9 @@
         root.append(list);
       }else{
         const empty=document.createElement("p");empty.className="muted";
-        empty.textContent="Пока нет изменений по вашим офферам.";
+        empty.textContent=participantEventsLoadError
+          ?"Не удалось загрузить историю. Обновите раздел или попробуйте позже."
+          :"Пока нет изменений по вашим офферам.";
         root.append(empty);
       }
     }
@@ -646,10 +650,12 @@
       const result=await api("/mvp/my-events");
       if(request!==participantEventsRequest)return;
       manualEvents=Array.isArray(result.events)?result.events:[];
+      participantEventsLoadError=false;
     }catch{
       if(request!==participantEventsRequest)return;
       // An unavailable activity service must not prevent access to offers.
       manualEvents=[];
+      participantEventsLoadError=true;
     }
     renderParticipantActivity();
   }
@@ -720,10 +726,10 @@
   }
   const offerDialog=$("participant-offer-dialog");
   const offerDialogContent=$("participant-offer-dialog-content");
-  function closeOfferDialog(){activeDetailOfferId=null;if(offerDialog.open)offerDialog.close();}
+  function closeOfferDialog(){activeDetailOfferId=null;++offerTimelineRequest;if(offerDialog.open)offerDialog.close();}
   $("participant-offer-close").addEventListener("click",closeOfferDialog);
   offerDialog.addEventListener("click",event=>{if(event.target===offerDialog)closeOfferDialog();});
-  offerDialog.addEventListener("close",()=>{activeDetailOfferId=null;});
+  offerDialog.addEventListener("close",()=>{activeDetailOfferId=null;++offerTimelineRequest;});
   async function showParticipantEvidence(event){
     const result=await api("/mvp/evidence",{event_id:event.id});
     if(typeof result.data!=="string")throw new Error("Файл не получен");
@@ -732,6 +738,7 @@
     const blob=new Blob([raw],{type:imageMime||"application/octet-stream"});
     const objectUrl=URL.createObjectURL(blob);
     const dialog=document.createElement("dialog");dialog.className="participant-offer-dialog participant-evidence-dialog";
+    dialog.setAttribute("aria-label","Просмотр подтверждающего файла");
     const close=document.createElement("button");close.type="button";close.className="btn ghost";
     close.textContent="Закрыть";close.addEventListener("click",()=>dialog.close());
     const name=document.createElement("h3");name.textContent=result.name||"Подтверждение";
@@ -791,13 +798,13 @@
       section.append(entry);
     }
   }
-  async function loadOfferTimeline(offerId,section){
+  async function loadOfferTimeline(offerId,section,token){
     try{
       const response=await api("/mvp/my-events",{offer_id:offerId});
-      if(activeDetailOfferId===offerId&&offerDialog.open)
+      if(activeDetailOfferId===offerId&&token===offerTimelineRequest&&offerDialog.open)
         renderOfferTimeline(section,Array.isArray(response.events)?response.events:[]);
     }catch(e){
-      if(activeDetailOfferId===offerId&&offerDialog.open){
+      if(activeDetailOfferId===offerId&&token===offerTimelineRequest&&offerDialog.open){
         const fallback=document.createElement("p");fallback.className="muted";
         fallback.textContent="История временно недоступна. Повторите открытие оффера.";
         section.replaceChildren(fallback);
@@ -805,9 +812,9 @@
     }
   }
   function offerWorkflowGuide(offer){
-    const section=document.createElement("section");
+    const section=document.createElement("details");
     section.className="participant-offer-workflow";
-    const heading=document.createElement("h3");heading.textContent="Порядок выполнения";
+    const heading=document.createElement("summary");heading.textContent="Как выполнить предложение";
     const list=document.createElement("ol");
     const restricted=Boolean(unavailableReason(offer));
     const requiresApproval=Boolean(offer.requires_request&&!offer.mfo_approved);
@@ -844,6 +851,7 @@
   }
   function openOfferDetail(offer){
     activeDetailOfferId=offer.id;
+    const timelineToken=++offerTimelineRequest;
     offerDialogContent.replaceChildren();
     const title=document.createElement("h2");
     title.id="participant-offer-dialog-title";title.textContent=offer.name||"Предложение";
@@ -856,9 +864,9 @@
     const target=offerDetail("ЧТО НУЖНО СДЕЛАТЬ",offer.target_action||"Уточните у администратора","participant-offer-target");
     values.append(target);
     const notice=document.createElement("p");notice.className="participant-offer-warning";
-    notice.textContent="Указанная ставка — условие предложения, а не подтверждение начисления или выплаты. Статусы отмечает администратор.";
+    notice.textContent="Вознаграждение начисляется только после проверки условий. Отметка этапа не означает выплату.";
     const fullNext=document.createElement("p");fullNext.className="participant-offer-full-next";
-    const fullNextTitle=document.createElement("strong");fullNextTitle.textContent="Следующий шаг";
+    const fullNextTitle=document.createElement("strong");fullNextTitle.textContent="Что дальше";
     const fullNextText=document.createElement("span");fullNextText.textContent=(manualStages[offerDisplayStage(offer)]||manualStages.assigned).next;
     fullNext.append(fullNextTitle,fullNextText);
     offerDialogContent.append(category,title,status,fullNext,values,notice);
@@ -875,8 +883,8 @@
       section.append(heading,content);offerDialogContent.append(section);
     }
     if(Array.isArray(offer.lead_stages)&&offer.lead_stages.length){
-      const section=document.createElement("section");section.className="participant-offer-instruction-section";
-      const heading=document.createElement("h3");heading.textContent="Этапы оформления";
+      const section=document.createElement("details");section.className="participant-offer-instruction-section participant-offer-stages-details";
+      const heading=document.createElement("summary");heading.textContent="Этапы оформления";
       const list=document.createElement("ol");list.className="participant-offer-stage-list";
       for(const code of offer.lead_stages){
         if(!Object.hasOwn(leadStageLabels,code))continue;
@@ -884,7 +892,7 @@
       }
       section.append(heading,list);
       const hint=document.createElement("p");hint.className="participant-offer-stage-hint";
-      hint.textContent="Выбирайте фактически выполненный этап. Отметки проверяет менеджер; скриншот необязателен.";
+      hint.textContent="Выберите выполненный этап ниже. Файл подтверждения необязателен.";
       section.append(hint);offerDialogContent.append(section);
     }
     offerDialogContent.append(offerWorkflowGuide(offer));
@@ -904,27 +912,6 @@
         }
       });
       offerDialogContent.append(start);
-    }
-    if(offer.latest_event){
-      const event=offer.latest_event;
-      const section=document.createElement("section");section.className="participant-offer-activity";
-      const title=document.createElement("strong");title.textContent="Последнее действие";
-      const description=document.createElement("p");
-      description.textContent=event.kind==="mfo_request"?"Запрос МФО":
-        leadStageLabels[event.lead_stage]||"Отчёт";
-      section.append(title,description,statusMark("review",event.review_status,
-        reviewLabels[event.review_status]||"Неизвестное решение"));
-      if(event.review_note)section.append(document.createTextNode("Комментарий: "+event.review_note));
-      offerDialogContent.append(section);
-    }
-    if(offer.is_assigned||offer.latest_event){
-      const timeline=document.createElement("section");
-      timeline.className="participant-offer-activity participant-offer-timeline";
-      const loading=document.createElement("p");loading.className="muted";
-      loading.textContent="Загружаем историю этапов…";
-      timeline.append(loading);offerDialogContent.append(timeline);
-      // Fetch each offer's own complete (bounded) history, not the global latest.
-      queueMicrotask(()=>loadOfferTimeline(offer.id,timeline));
     }
     const eligible=offer.can_apply===true||
       (offer.unavailable_reason==="mfo_request" && offer.requires_request===true);
@@ -952,12 +939,13 @@
     if(offer.requires_request){
       const support=document.createElement('a');support.className='btn ghost';support.href='https://t.me/AffiliatesAdmin';support.target='_blank';support.rel='noopener noreferrer';support.textContent='По вопросам МФО — @AffiliatesAdmin →';offerDialogContent.append(support);
     }
-    if(offer.can_apply===true && (!offer.requires_request||offer.mfo_approved) &&
+    if(offer.can_apply===true && offer.is_assigned!==false &&
+       (!offer.requires_request||offer.mfo_approved) &&
        !["completed","rejected"].includes(offer.stage)){
       const section=document.createElement("section");section.className="participant-offer-report";
       section.append(document.createElement("hr"));
-      const title=document.createElement("h3");title.textContent="Отметить этап";
-      const hint=document.createElement("p");hint.textContent="Выберите выполненный этап. Прикладывать скриншот необязательно: если потребуется, подтверждение запросит поддержка. Отметку проверит менеджер.";
+      const title=document.createElement("h3");title.textContent="Сообщить о результате";
+      const hint=document.createElement("p");hint.textContent="Отметьте выполненный этап. Файл можно не прикладывать — если потребуется, его запросит поддержка.";
       section.append(title,hint);
       const form=document.createElement("form");form.className="participant-offer-report-form";
       const stageLabel=document.createElement("label");stageLabel.textContent="Этап выполнения";
@@ -971,13 +959,13 @@
         stages.value=offer.next_stage;
       }
       stageLabel.append(stages);
-      const fileLabel=document.createElement("label");fileLabel.textContent="Файл подтверждения (необязательно, любой формат, до 10 МБ)";
+      const fileLabel=document.createElement("label");fileLabel.textContent="Подтверждение (необязательно, любой формат, до 10 МБ)";
       const file=document.createElement("input");file.type="file";
       fileLabel.append(file);
       const note=document.createElement("p");note.className="participant-offer-report-hint";
-      note.textContent="Если файл приложен, он сохранится на сервере в исходном формате и будет доступен только вам и уполномоченным сотрудникам. Отметка этапа не означает банковского начисления.";
+      note.textContent="Файл доступен только вам и уполномоченным сотрудникам. Начисление происходит отдельно от отметки этапа.";
       const submit=document.createElement("button");submit.type="submit";submit.className="btn primary";
-      submit.textContent="Отправить этап на проверку";
+      submit.textContent="Отправить на проверку";
       const message=document.createElement("p");message.className="participant-form-feedback";message.setAttribute("role","status");
       if(!stages.options.length||pendingStage){
         submit.disabled=true;file.disabled=true;stages.disabled=true;
@@ -1015,7 +1003,10 @@
       });
       section.append(form);offerDialogContent.append(section);
     }
-    const denied=unavailableReason(offer);
+    // An actionable MFO approval request must not be followed by a contradictory
+    // disabled 'Недоступно' action. Server-side eligibility is still enforced.
+    const denied=offer.requires_request&&offer.unavailable_reason==="mfo_request"
+      ?"":unavailableReason(offer);
     if(denied){
       const hint=document.createElement("p");hint.className="participant-offer-blocked-hint";hint.textContent=denied;
       const button=document.createElement("button");button.className="btn participant-offer-unavailable";
@@ -1030,6 +1021,19 @@
     }else{
       const link=offerExternalLink(offer.referral_url);
       if(link)offerDialogContent.append(link);
+    }
+    if(offer.is_assigned||offer.latest_event){
+      const history=document.createElement("details");
+      history.className="participant-offer-timeline-disclosure";
+      const summary=document.createElement("summary");summary.textContent="История этапов";
+      const timeline=document.createElement("section");
+      timeline.className="participant-offer-activity participant-offer-timeline";
+      const loading=document.createElement("p");loading.className="muted";
+      loading.textContent="Загружаем историю этапов…";
+      timeline.append(loading);history.append(summary,timeline);
+      offerDialogContent.append(history);
+      // Fetch each offer's own complete (bounded) history, not the global latest.
+      queueMicrotask(()=>loadOfferTimeline(offer.id,timeline,timelineToken));
     }
     if(!offerDialog.open)offerDialog.showModal();
   }
@@ -1078,9 +1082,7 @@
       button.setAttribute("aria-label",button.textContent.replace(" →","")+": "+(offer.name||"Предложение"));
       button.addEventListener("click",()=>openOfferDetail(offer));
       const footer=document.createElement("div");footer.className="participant-offer-editorial-footer";
-      footer.append(document.createElement("span"));
-      footer.firstChild.className="participant-offer-editorial-note";
-      footer.firstChild.textContent="Условия и подтверждение — внутри оффера";
+      // One clear next action per catalogue card; detailed terms are in the dialog.
       item.append(summary);
       if(offer.latest_event){
         const feedback=document.createElement("p");feedback.className="participant-offer-event-feedback";

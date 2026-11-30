@@ -39,7 +39,7 @@ class PublicCatalogMobileRegression(unittest.TestCase):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             try:
-                for width in (320, 375, 390):
+                for width in (320, 375, 390, 430):
                     with self.subTest(width=width):
                         page = browser.new_page(viewport={"width": width, "height": 844})
                         page.add_init_script(PUBLIC_FIXTURE)
@@ -66,7 +66,15 @@ class PublicCatalogMobileRegression(unittest.TestCase):
                         self.assertEqual(cards.locator('.participant-offer-status', has_text='Доступен').count(), 2)
                         self.assertEqual(cards.locator('.participant-offer-status', has_text='Не начато').count(), 0)
                         cards.first.locator(".participant-offer-detail-button").click()
-                        self.assertIn("Доступен", page.locator("#participant-offer-dialog").inner_text())
+                        detail = page.locator("#participant-offer-dialog")
+                        self.assertIn("Доступен", detail.inner_text())
+                        self.assertIn("СРОК ПРОВЕРКИ", detail.inner_text())
+                        self.assertIn("Вознаграждение начисляется только после проверки условий",
+                                      detail.locator(".participant-offer-warning").inner_text())
+                        self.assertEqual(detail.locator(".participant-offer-workflow summary").inner_text(),
+                                         "Как выполнить предложение")
+                        self.assertNotIn("Порядок выполнения",detail.inner_text())
+                        self.assertEqual(detail.locator(".participant-offer-start").count(),1)
                         self.assertTrue(page.locator(".participant-offer-start").is_visible())
                         self.assertLessEqual(
                             page.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth"), 1

@@ -102,6 +102,8 @@ class Stage7BrowserTests(unittest.TestCase):
                         self.assertEqual(details.locator(".participant-offer-target").count(),1)
                         self.assertTrue(page.locator(".participant-offer-start").is_visible())
                         guide=page.locator("#participant-offer-dialog .participant-offer-workflow")
+                        self.assertFalse(guide.get_attribute("open"))
+                        guide.locator("summary").click()
                         gap=page.evaluate("""() => {
                           const guide=document.querySelector('.participant-offer-workflow').getBoundingClientRect();
                           const start=document.querySelector('.participant-offer-start').getBoundingClientRect();
@@ -112,7 +114,7 @@ class Stage7BrowserTests(unittest.TestCase):
                         self.assertEqual(guide.locator("li strong").all_inner_texts(),
                             ["Изучите условия","Выполните действие",
                              "Отметьте этап","Дождитесь решения"])
-                        self.assertIn("Порядок выполнения",guide.inner_text())
+                        self.assertIn("Как выполнить предложение",guide.inner_text())
                         form=page.locator(".participant-offer-report-form")
                         form.wait_for(state="visible")
                         self.assertEqual(form.locator("select option").count(),2)
@@ -126,10 +128,11 @@ class Stage7BrowserTests(unittest.TestCase):
                         page.locator("#participant-offer-dialog").wait_for(state="hidden")
                         cards.last.locator(".participant-offer-detail-button").click()
                         mfo_guide=page.locator("#participant-offer-dialog .participant-offer-workflow")
+                        mfo_guide.locator("summary").click()
                         self.assertEqual(mfo_guide.locator("li").nth(1).locator("strong").inner_text(),
                                          "Запросите доступ")
                         self.assertTrue(page.locator(".participant-offer-request").is_visible())
-                        self.assertFalse(page.locator(".participant-offer-unavailable").is_enabled())
+                        self.assertEqual(page.locator(".participant-offer-unavailable").count(),0)
                         page.locator(".participant-offer-request").click()
                         page.locator("#participant-offer-dialog").wait_for(state="hidden")
                         actions=page.evaluate("window.__stage7Calls")

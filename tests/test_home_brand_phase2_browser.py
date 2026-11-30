@@ -17,6 +17,10 @@ from tests.test_home_promo_navigation_browser import (
 
 def phase2_fixture(*, empty_hr=False):
     fixture = promo_fixture()
+    fixture = fixture.replace(
+        "category:'РКО',is_assigned:false,payout_rub:",
+        "category:'РКО',is_assigned:false,can_apply:true,payout_rub:",
+    )
     # One response with no HR offer must change its tile count to zero.  The
     # same client code and Home HTML are loaded in both scenarios.
     if empty_hr:
@@ -132,6 +136,11 @@ class HomeBrandPhase2BrowserTests(unittest.TestCase):
                 self.assertEqual(page.locator("#offers .offer-item").count(), 0)
                 page.locator("#participant-category-clear").click()
                 self.assertEqual(page.locator("#offers .offer-item").count(), 4)
+                # Public (not personally started) offers have one action:
+                # take the offer first, not an immediately enabled stage report.
+                page.locator("#offers .offer-item").first.locator(".participant-offer-detail-button").click()
+                self.assertEqual(page.locator("#participant-offer-dialog .participant-offer-start").count(), 1)
+                self.assertEqual(page.locator("#participant-offer-dialog .participant-offer-report-form").count(), 0)
                 page.close()
             finally:
                 browser.close()
