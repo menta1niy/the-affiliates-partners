@@ -59,7 +59,7 @@ FIXTURE = r"""(() => {
       JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}}
     ));
     if (endpoint === '/invitations/referral') return Promise.resolve(new Response(
-      JSON.stringify({error:'Unavailable'}),{status:403,headers:{'Content-Type':'application/json'}}
+      JSON.stringify({code:'AB12CD'}),{status:200,headers:{'Content-Type':'application/json'}}
     ));
     return initial(url,options);
   };
@@ -78,7 +78,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
 
-    def test_home_static_bank_cta_and_category_navigation(self):
+    def test_home_compact_offer_hero_and_category_navigation(self):
         data = (FIXTURE
             .replace("stage:'assigned',", "stage:'assigned',status_updated_at:1763850000,")
             .replace("stage:'in_progress',", "stage:'in_progress',status_updated_at:1763900000,")
@@ -95,18 +95,28 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.add_init_script(data)
                         page.goto(self.base+"/partners/#tgWebAppData=ui-fixture&state=active")
                         page.locator("#participant-nav").wait_for(state="visible")
-                        self.assertIn("Зарабатывайте на банковских продуктах.",
+                        self.assertIn("Выбери свой оффер",
                                       page.locator("#participant-next-title").inner_text())
                         self.assertEqual(page.locator(".participant-category-tile").count(), 4)
                         self.assertEqual(
                             page.locator(".participant-category-tile").evaluate_all(
                                 "items=>items.map(item=>item.dataset.homeCategory)"),
                             ["rko", "mfo", "hr", "cards"])
+                        self.assertEqual(page.locator(".participant-category-tile .participant-category-art svg").count(),4)
+                        self.assertEqual(page.locator("[data-home-category-count]").count(),4)
+                        page.wait_for_function("""() => [...document.querySelectorAll('[data-home-category-count]')]
+                          .every(node=>!node.textContent.includes('Загружаем'))""")
+                        self.assertTrue(page.locator("#participant-home-referral").is_visible())
+                        self.assertIn("15%",page.locator("#participant-home-referral").inner_text())
                         self.assertFalse(page.locator("#participant-current-offer").is_visible())
+                        self.assertFalse(page.locator("#participant-home-activity").is_visible())
                         self.assertTrue(page.locator("#participant-courier-promo").is_visible())
                         self.assertIn("15 000 ₽",page.locator("#participant-courier-promo").inner_text())
                         self.assertEqual(page.locator(".participant-courier-cta").get_attribute("href"),
                                          "https://t.me/AffiliatesAdmin")
+                        self.assertIn("Узнать условия",page.locator(".participant-courier-cta").inner_text())
+                        self.assertNotEqual(page.locator(".participant-courier-cta").get_attribute("href"),
+                                            page.locator("#participant-next-action").get_attribute("href"))
                         self.assertFalse(page.locator("#stats-section").is_visible())
                         self.assertFalse(page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"))
                         page.locator("#participant-next-action").click()
@@ -118,6 +128,10 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page.locator('[data-home-category="cards"]').click()
                         self.assertTrue(page.locator("#participant-offers-view").is_visible())
                         self.assertFalse(page.locator("#participant-offer-dialog").is_visible())
+                        page.locator('#participant-nav [data-view="home"]').click()
+                        page.locator("#participant-home-referral").click()
+                        self.assertTrue(page.locator("#participant-profile-view").is_visible())
+                        page.locator('#participant-nav [data-view="home"]').click()
                         self.assertFalse(errors,errors)
                         page.close()
             finally:
@@ -135,8 +149,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         if mode=="empty":
                             page.locator("#kpi-total").evaluate(
                                 "el=>{if(el.textContent!=='0')throw Error('KPI not populated')}")
-                            self.assertTrue(page.locator("#participant-home-activity").is_visible())
-                            self.assertIn("Пока нет изменений",page.locator("#participant-home-activity-list").inner_text())
+                            self.assertFalse(page.locator("#participant-home-activity").is_visible())
                             self.assertFalse(page.locator("#stats-section").is_visible())
                             self.assertTrue(page.locator("#participant-next-action").is_visible())
                         else:
@@ -188,11 +201,15 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         self.assertFalse(page.locator("#stats-section").is_visible())
                         self.assertTrue(page.locator("#participant-nav").is_visible())
                         self.assertFalse(page.locator("#participant-access-summary").is_visible())
-                        self.assertIn("Зарабатывайте на банковских продуктах.",
+                        self.assertIn("Выбери свой оффер",
                                       page.locator("#participant-next-title").inner_text())
                         self.assertEqual(page.locator(".participant-category-tile").count(),4)
+                        self.assertEqual(page.locator(".participant-category-art svg").count(),4)
+                        self.assertEqual(page.locator("[data-home-category-count]").count(),4)
+                        self.assertTrue(page.locator("#participant-home-referral").is_visible())
                         self.assertTrue(page.locator("#participant-courier-promo").is_visible())
                         self.assertFalse(page.locator("#participant-current-offer").is_visible())
+                        self.assertFalse(page.locator("#participant-home-activity").is_visible())
                         self.assertEqual(page.locator("#kpi-total").inner_text(), "4")
                         self.assertEqual(page.locator("#kpi-in-progress").inner_text(), "1")
                         self.assertEqual(page.locator("#kpi-submitted").inner_text(), "1")
