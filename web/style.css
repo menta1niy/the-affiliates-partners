@@ -4782,9 +4782,9 @@ dialog select,dialog input { max-width:100%; }
   gap:7px;padding:19px;border-radius:20px;
   border:1px solid rgba(255,255,255,.13);
   background:
-    radial-gradient(ellipse at 80% 10%,rgba(228,163,74,.09),transparent 60%),
+    radial-gradient(ellipse at 76% 32%,rgba(228,163,74,.17),transparent 65%),
     linear-gradient(155deg,#222428,#131517 81%);
-  box-shadow:inset 0 1px rgba(255,255,255,.095),0 13px 30px rgba(0,0,0,.19);
+  box-shadow:inset 0 1px rgba(255,255,255,.11),inset 0 -18px 34px rgba(0,0,0,.13),0 13px 30px rgba(0,0,0,.19);
   color:#F7F7F5;text-align:left;cursor:pointer;
   transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
 }
@@ -4796,14 +4796,20 @@ dialog select,dialog input { max-width:100%; }
 .participant-app #participant-home .participant-category-art {
   position:absolute;z-index:-2;top:-9px;right:-14px;
   display:grid;place-items:center;width:65%;height:85%;
-  min-width:0;pointer-events:none;opacity:.88;
-  color:rgba(228,163,74,.8);transform:rotate(-5deg);
-  filter:drop-shadow(0 10px 24px rgba(0,0,0,.38));
+  min-width:0;pointer-events:none;opacity:1;
+  color:#E4A34A;transform:rotate(-3deg);
+}
+.participant-app #participant-home .participant-category-art::before {
+  content:"";position:absolute;inset:9% 1% 6%;z-index:0;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(228,163,74,.31) 0%,rgba(228,163,74,.11) 38%,transparent 73%);
+  filter:blur(15px);
 }
 .participant-app #participant-home .participant-category-art svg {
-  display:block;width:100%;height:100%;
+  position:relative;z-index:1;display:block;width:100%;height:100%;
   max-width:100%;max-height:100%;object-fit:contain;
   stroke:currentColor;fill:none;
+  filter:drop-shadow(0 1px 1px rgba(255,221,167,.18)) drop-shadow(0 11px 16px rgba(0,0,0,.36));
 }
 .participant-app #participant-home .participant-category-icon {display:none;}
 .participant-app #participant-home .participant-category-title {
@@ -4824,14 +4830,14 @@ dialog select,dialog input { max-width:100%; }
 }
 .participant-app #participant-home .participant-category-tile:is(:hover,:focus-visible) {
   border-color:rgba(228,163,74,.75);
-  box-shadow:inset 0 1px rgba(255,255,255,.13),0 17px 35px rgba(0,0,0,.33);
+  box-shadow:inset 0 1px rgba(255,255,255,.13),inset 0 0 24px rgba(228,163,74,.08),0 17px 35px rgba(0,0,0,.33),0 0 21px rgba(228,163,74,.1);
 }
 .participant-app #participant-home .participant-category-tile:focus-visible {
   outline:3px solid var(--accent-amber,#E4A34A);outline-offset:3px;
 }
 .participant-app #participant-home .participant-category-tile:is([aria-pressed="true"],[data-active="true"]) {
   border-color:var(--accent-amber,#E4A34A);
-  box-shadow:inset 0 0 0 1px rgba(228,163,74,.25),0 12px 35px rgba(0,0,0,.3);
+  box-shadow:inset 0 0 0 1px rgba(228,163,74,.25),inset 0 0 24px rgba(228,163,74,.08),0 12px 35px rgba(0,0,0,.3),0 0 19px rgba(228,163,74,.13);
 }
 
 /* Referral invitation is a real Home CTA; no fixed overlays or floats. */
@@ -5457,6 +5463,43 @@ dialog select,dialog input { max-width:100%; }
 }
 .participant-app #participant-offer-dialog .participant-offer-timeline-disclosure .participant-offer-timeline {
   margin:0 12px 13px;
+}
+
+/* Offer detail: a single Cyrillic-capable brand face for all value glyphs.
+   No separate font fallback/weight for digits, ₽ or Russian letters. */
+.participant-app #participant-offer-dialog .participant-offer-details .participant-offer-detail strong {
+  display:block;min-width:0;
+  font-family:var(--font-display);
+  font-style:normal;font-weight:650;
+  font-variant-numeric:lining-nums proportional-nums;
+  font-synthesis:none;letter-spacing:-.025em;
+  line-height:1.42;overflow-wrap:break-word;
+}
+.participant-app #participant-offer-dialog .participant-offer-details .participant-offer-target strong {
+  font-size:clamp(15px,3.8vw,20px);
+  line-height:1.45;letter-spacing:-.025em;
+  text-wrap:pretty;
+}
+/* The surrounding details card deliberately has padding:0 (accordion).
+   Restore balanced horizontal/vertical insets for its hint and ordered list. */
+.participant-app #participant-offer-dialog .participant-offer-stages-details > .participant-offer-stage-list {
+  box-sizing:border-box;margin:3px 16px 0;
+  padding:0 0 0 24px;
+  line-height:1.6;
+}
+.participant-app #participant-offer-dialog .participant-offer-stages-details > .participant-offer-stage-hint {
+  box-sizing:border-box;margin:10px 0 0;
+  padding:0 16px 17px;
+  max-width:100%;font-size:12px;line-height:1.6;
+  font-weight:500;white-space:normal;
+  overflow-wrap:break-word;
+}
+@media(max-width:350px) {
+  .participant-app #participant-offer-dialog .participant-offer-details .participant-offer-detail {padding:12px 9px;}
+  .participant-app #participant-offer-dialog .participant-offer-details .participant-offer-detail strong {
+    font-size:clamp(16px,5vw,19px);
+  }
+  .participant-app #participant-offer-dialog .participant-offer-details .participant-offer-target strong {font-size:15px;}
 }
 
 /* Direction entry points: editorial offer styling without fake payout or
