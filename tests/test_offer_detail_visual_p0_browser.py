@@ -178,12 +178,15 @@ class OfferDetailVisualP0(unittest.TestCase):
                             dialog.screenshot(path=str(
                                 Path(__file__).parent / f"_p0_offer_detail_{width}.png"
                             ))
-                            dialog.evaluate("node=>node.scrollTop=node.scrollHeight")
+                            dialog.locator("#participant-offer-dialog-content").evaluate(
+                                "node=>node.scrollTop=node.scrollHeight"
+                            )
                             scroll=page.evaluate("""() => {
                               const d=document.getElementById('participant-offer-dialog');
+                              const body=d.querySelector('#participant-offer-dialog-content');
                               const h=d.querySelector('.participant-offer-stage-hint');
-                              const box=d.getBoundingClientRect();const line=h.getBoundingClientRect();
-                              return {scrollTop:d.scrollTop, top:line.top, bottom:line.bottom,
+                              const box=body.getBoundingClientRect();const line=h.getBoundingClientRect();
+                              return {scrollTop:body.scrollTop, top:line.top, bottom:line.bottom,
                                 visibleTop:box.top,visibleBottom:box.bottom};
                             }""")
                             self.assertGreater(scroll["scrollTop"],20,scroll)

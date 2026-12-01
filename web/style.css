@@ -5570,6 +5570,110 @@ dialog select,dialog input { max-width:100%; }
   margin:5px 0 0;padding:12px 18px;font-size:12px;line-height:1.4;
   white-space:normal;text-align:center;
 }
+
+/* P0 — Native offer dialog in Telegram WebView: a fixed header plus ONE
+   independently scrolling body. The previous mobile top:115px together with
+   max-height:100dvh-24px allowed the card to run below the visible viewport. */
+.participant-app #participant-offer-dialog {
+  position:fixed;
+  inset:0;
+  transform:none;
+  margin:auto;
+  box-sizing:border-box;
+  width:min(600px,calc(100vw - 24px));
+  max-width:600px;
+  height:min(800px,calc(100dvh - 32px));
+  max-height:calc(100dvh - 32px);
+  padding:0;
+  overflow:hidden;
+  overscroll-behavior:contain;
+}
+.participant-app #participant-offer-dialog[open] {
+  display:flex;
+  flex-direction:column;
+}
+.participant-app #participant-offer-dialog .participant-offer-dialog-head {
+  flex:0 0 auto;
+  min-width:0;
+  margin:0;
+  padding:16px 21px 12px;
+}
+.participant-app #participant-offer-dialog #participant-offer-dialog-content {
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  padding:0 21px 28px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+}
+.participant-app #participant-offer-dialog #participant-offer-dialog-content > :last-child {
+  margin-bottom:0;
+}
+/* Native details markers vary wildly between iOS and Chromium. Provide a
+   stable chevron without changing the disclosure semantics or click target. */
+.participant-app #participant-profile-view .participant-technical > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:44px;
+  list-style:none;
+  cursor:pointer;
+}
+.participant-app #participant-profile-view .participant-technical > summary::-webkit-details-marker {
+  display:none;
+}
+.participant-app #participant-profile-view .participant-technical > summary::after {
+  content:"";
+  flex:0 0 9px;
+  width:9px;height:9px;
+  margin:0 5px 4px 12px;
+  border-right:2px solid #E4A34A;
+  border-bottom:2px solid #E4A34A;
+  transform:rotate(45deg);
+  transition:transform .18s ease,margin .18s ease;
+}
+.participant-app #participant-profile-view .participant-technical[open] > summary::after {
+  transform:rotate(225deg);
+  margin-bottom:-4px;
+}
+@media(max-width:740px) {
+  .participant-app #participant-offer-dialog {
+    --offer-dialog-top:max(16px,env(safe-area-inset-top,0px),var(--tg-content-top,0px));
+    --offer-dialog-bottom:max(16px,env(safe-area-inset-bottom,0px),var(--tg-safe-bottom,0px),var(--tg-content-bottom,0px));
+    inset:var(--offer-dialog-top) 0 auto;
+    width:calc(100vw - 16px);
+    max-width:calc(100vw - 16px);
+    height:calc(100dvh - var(--offer-dialog-top) - var(--offer-dialog-bottom));
+    max-height:calc(100dvh - var(--offer-dialog-top) - var(--offer-dialog-bottom));
+    margin:0 auto;
+    border-radius:17px;
+  }
+  .tg-webapp .participant-app #participant-offer-dialog {
+    --offer-dialog-top:max(112px,var(--tg-overlay-clearance,112px));
+  }
+  .participant-app #participant-offer-dialog .participant-offer-dialog-head {
+    padding:13px 15px 10px;
+  }
+  .participant-app #participant-offer-dialog #participant-offer-dialog-content {
+    padding:0 15px max(34px,env(safe-area-inset-bottom,0px));
+    scrollbar-gutter:auto;
+  }
+  /* The last account/finance card must clear the floating bottom dock even
+     when contentSafeAreaInset changes after expanding Telegram. */
+  .participant-app #participant-profile-view {
+    /* The outer .shell already reserves the dock height and bottom inset;
+       don't double-count both here and leave a blank half-screen. */
+    padding-bottom:calc(32px + max(env(safe-area-inset-bottom,0px),var(--tg-safe-bottom,0px),var(--tg-content-bottom,0px)));
+  }
+  .participant-app #participant-profile-view > :last-child {
+    scroll-margin-bottom:calc(var(--mobile-dock-height,64px) + var(--mobile-nav-bottom,12px) + 24px);
+  }
+}
 .participant-app #participant-offers-view .participant-direction-draft {
   width:100%;min-width:0;color:#BABABC;font-family:var(--font-body);
 }
