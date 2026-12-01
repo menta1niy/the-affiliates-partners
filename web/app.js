@@ -554,6 +554,24 @@
       draft:"Здравствуйте! Подскажите, пожалуйста, актуальные ставки и доступные офферы по МФО."
     }
   };
+  // The other two tiles must also remain useful when there are no published
+  // offers; these are informational routes, not fabricated catalogue entries.
+  const emptyBankGuides={
+    rko:{
+      eyebrow:"БИЗНЕС / РКО",title:"Предложения РКО",
+      description:"По этому направлению пока нет опубликованных предложений. Администратор подскажет, когда появятся актуальные офферы для расчётных счетов.",
+      note:"Вознаграждения и условия появятся в каталоге только после публикации настоящего предложения.",
+      action:"Уточнить наличие офферов",
+      draft:"Здравствуйте! Подскажите, пожалуйста, есть ли сейчас доступные офферы РКО и когда появятся новые?"
+    },
+    cards:{
+      eyebrow:"БАНКОВСКИЕ КАРТЫ",title:"Предложения по картам",
+      description:"По этому направлению пока нет опубликованных предложений. Уточните у администратора актуальные программы по банковским картам.",
+      note:"Ставки и сроки проверки будут показаны в каталоге после публикации реального оффера.",
+      action:"Уточнить наличие офферов",
+      draft:"Здравствуйте! Подскажите, пожалуйста, какие актуальные офферы по банковским картам доступны сейчас?"
+    }
+  };
   function offerMatchesHomeCategory(offer,category){
     const filter=categoryFilters[category];
     return Boolean(filter && filter.pattern.test(String(offer?.category||"")+" "+String(offer?.name||"")));
@@ -572,7 +590,7 @@
       node.textContent=count?"Доступно "+count
         :category==="hr"?"Узнать о работе"
         :category==="mfo"?"Уточнить ставки"
-        :"Смотреть направление";
+        :"Уточнить наличие";
     }
   }
   function offerDisplayStage(offer){
@@ -1074,7 +1092,9 @@
     if(manualSort==="payout_desc")offers.sort((a,b)=>(Number(b.payout_rub)||0)-(Number(a.payout_rub)||0));
     else if(manualSort==="name")offers.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ru"));
     // Recent uses the authorized server's original assignment order.
-    const direction=manualFilter==="all"?directionGuides[manualCategory]:null;
+    const direction=manualFilter==="all"
+      ?directionGuides[manualCategory]||(!offers.length?emptyBankGuides[manualCategory]:null)
+      :null;
     // On a guided HR/MFO landing, the admin action comes before status tools.
     show("offer-controls",manualOffers.length>0 && !direction);
     const offersHeading=$("offers-heading");
@@ -1102,7 +1122,23 @@
       const hint=document.createElement("details");hint.className="participant-direction-draft";
       const hintHeading=document.createElement("summary");hintHeading.textContent="Текст обращения к администратору";
       const hintCopy=document.createElement("p");hintCopy.textContent=direction.draft;
-      hint.append(hintHeading,hintCopy);
+      const copy=document.createElement("button");copy.type="button";
+      copy.className="btn ghost participant-direction-copy";copy.textContent="Скопировать текст";
+      const feedback=document.createElement("span");feedback.className="participant-direction-copy-feedback";
+      feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+      copy.addEventListener("click",async()=>{
+        try{
+          if(!navigator.clipboard?.writeText)throw new Error("clipboard unavailable");
+          await navigator.clipboard.writeText(direction.draft);
+          feedback.textContent="Текст скопирован. Откройте чат и вставьте сообщение.";
+        }catch{
+          const selection=window.getSelection();
+          const range=document.createRange();range.selectNodeContents(hintCopy);
+          selection?.removeAllRanges();selection?.addRange(range);
+          feedback.textContent="Текст выделен — скопируйте его вручную.";
+        }
+      });
+      hint.append(hintHeading,hintCopy,copy,feedback);
       guide.append(eyebrow,title,description,note,link,hint);
       root.append(guide);
     }
@@ -1448,14 +1484,14 @@
     finally{submit.disabled=financeAvailableRub===null || financeAvailableRub<1;}
   });
   $("copy-referral").addEventListener("click",async () => {
-    const link=$("referral-link").value;
+    const input=$("referral-link");
+    const link=input.value;
     if (!link) return;
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(link);
-      else if (tg?.showPopup) {tg.showPopup({message:link,buttons:[{type:"ok"}]});return;}
       else throw new Error("Не удалось скопировать ссылку");
       text("referral-message","Ссылка скопирована.");
-    } catch(e) {text("referral-message",e.message);}
+    } catch {input.focus();input.select();text("referral-message","Ссылка выделена — скопируйте её вручную.");}
   });
   $("blogger-copy").addEventListener("click",async()=>{
     const link=$("blogger-link").value;

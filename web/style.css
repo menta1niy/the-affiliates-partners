@@ -5505,6 +5505,15 @@ dialog select,dialog input { max-width:100%; }
 .participant-app #participant-offers-view .participant-direction-draft p {
   margin:0 0 4px;color:#CECECE;font-size:11px;line-height:1.65;
 }
+.participant-app #participant-offers-view .participant-direction-copy {
+  box-sizing:border-box;min-height:44px;max-width:100%;margin:7px 0 0;
+  padding:10px 15px;font-family:var(--font-body);font-size:11px;
+  line-height:1.4;white-space:normal;
+}
+.participant-app #participant-offers-view .participant-direction-copy-feedback {
+  display:block;margin-top:8px;max-width:100%;color:#D2B184;
+  font-family:var(--font-body);font-size:11px;line-height:1.5;
+}
 @media(max-width:740px) {
   .participant-app #participant-offers-view .participant-direction-guide {
     gap:10px;padding:19px 17px;border-radius:17px;

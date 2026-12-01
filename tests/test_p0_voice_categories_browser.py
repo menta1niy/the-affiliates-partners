@@ -133,12 +133,19 @@ class P0VoiceCategoriesBrowserTests(unittest.TestCase):
                 empty.add_init_script(phase2_fixture())
                 empty.goto(self.url+"&overview=empty")
                 empty.wait_for_function("document.querySelector('[data-home-category-count=hr]')?.textContent === 'Узнать о работе'")
-                self.assertEqual(empty.locator('[data-home-category-count="cards"]').inner_text(),"Смотреть направление")
-                self.assertEqual(empty.locator('[data-home-category-count="rko"]').inner_text(),"Смотреть направление")
+                self.assertEqual(empty.locator('[data-home-category-count="cards"]').inner_text(),"Уточнить наличие")
+                self.assertEqual(empty.locator('[data-home-category-count="rko"]').inner_text(),"Уточнить наличие")
                 self.assertNotIn("Нет предложений"," ".join(empty.locator("[data-home-category-count]").all_inner_texts()))
                 empty.locator('[data-home-category="hr"]').click()
                 self.assertEqual(empty.locator("#offers .participant-direction-guide").count(),1)
                 self.assertEqual(empty.locator("#offers .offer-editorial-dark").count(),0)
+                for category in ("rko","cards"):
+                    empty.locator('#participant-nav [data-view="home"]').click()
+                    empty.locator(f'[data-home-category="{category}"]').click()
+                    self.assertEqual(empty.locator("#offers .participant-direction-guide").count(),1)
+                    self.assertEqual(empty.locator("#offers .offer-editorial-dark").count(),0)
+                    self.assertIn("Уточнить наличие офферов",empty.locator("#offers .participant-direction-action").inner_text())
+                    self.assertEqual(empty.locator("#offers .participant-offer-payment").count(),0)
                 self.assertLessEqual(empty.evaluate("document.documentElement.scrollWidth-innerWidth"),1)
                 empty.close()
             finally:
@@ -169,6 +176,51 @@ class P0VoiceCategoriesBrowserTests(unittest.TestCase):
                 opened = page.evaluate("window.__opened")
                 self.assertEqual(len(opened), 2)
                 self.assertIn("ставки",parse_qs(urlparse(opened[1][0]).query)["text"][0])
+                page.locator('#participant-nav [data-view="home"]').click()
+                page.locator("#participant-courier-promo .participant-courier-cta").click()
+                opened = page.evaluate("window.__opened")
+                self.assertEqual(len(opened), 3)
+                self.assertIn("работе курьером",parse_qs(urlparse(opened[2][0]).query)["text"][0])
+                page.close()
+            finally:
+                browser.close()
+
+    def test_draft_copy_and_referral_copy_gracefully_handle_denied_clipboard(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                page = self.open_page(browser, 320)
+                page.evaluate("""() => {
+                  window.__copied=[];
+                  Object.defineProperty(navigator,'clipboard',{
+                    configurable:true,
+                    value:{writeText:async text=>{window.__copied.push(text)}}
+                  });
+                }""")
+                page.locator('[data-home-category="hr"]').click()
+                page.locator("#offers .participant-direction-draft summary").click()
+                page.locator("#offers .participant-direction-copy").click()
+                page.wait_for_function("window.__copied.length === 1")
+                self.assertIn("работе курьером",page.evaluate("window.__copied[0]"))
+                self.assertIn("скопирован",page.locator(".participant-direction-copy-feedback").inner_text())
+                page.evaluate("""() => Object.defineProperty(navigator,'clipboard',{
+                  configurable:true,
+                  value:{writeText:async()=>{throw new Error('permission denied')}}
+                })""")
+                page.locator("#offers .participant-direction-copy").click()
+                page.wait_for_function("document.querySelector('.participant-direction-copy-feedback').textContent.includes('выделен')")
+                self.assertIn("работе курьером",page.evaluate("window.getSelection().toString()"))
+                page.screenshot(path=str(Path(__file__).parent / "_p0_hr_copy_320.png"),full_page=True)
+                page.locator('#participant-nav [data-view="home"]').click()
+                page.locator("#participant-home-referral").click()
+                page.locator("#referral-link").wait_for(state="visible")
+                page.locator("#copy-referral").click()
+                self.assertIn("выделена",page.locator("#referral-message").inner_text())
+                selection=page.locator("#referral-link").evaluate("""e => ({
+                  from:e.selectionStart,to:e.selectionEnd,length:e.value.length
+                })""")
+                self.assertEqual(selection["from"],0)
+                self.assertEqual(selection["to"],selection["length"])
                 page.close()
             finally:
                 browser.close()
@@ -199,6 +251,71 @@ class P0VoiceCategoriesBrowserTests(unittest.TestCase):
                           return top===e || e.contains(top);
                         }""")
                         self.assertTrue(hit,"Courier CTA covered by navigation")
+                        page.close()
+            finally:
+                browser.close()
+
+    def test_short_mobile_viewports_and_telegram_bottom_inset(self):
+        """Fixed dock must not make the real offer/HR CTA unreachable on short screens."""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                for width,height in ((320,568),(375,667),(390,664),(430,932)):
+                    with self.subTest(width=width,height=height):
+                        page=browser.new_page(viewport={"width":width,"height":height},
+                                              is_mobile=True,has_touch=True,
+                                              device_scale_factor=3,reduced_motion="reduce")
+                        page.add_init_script(phase2_fixture(empty_hr=True))
+                        page.goto(self.url)
+                        page.wait_for_function("document.querySelector('[data-home-category-count=hr]')?.textContent === 'Узнать о работе'")
+                        page.add_style_tag(content="html{--tg-safe-bottom:24px;--tg-content-bottom:24px}")
+                        page.locator('[data-home-category="hr"]').click()
+                        link=page.locator("#offers .participant-direction-action")
+                        link.scroll_into_view_if_needed()
+                        rect=link.evaluate("""el => {
+                          const b=el.getBoundingClientRect();const hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+                          const dock=document.querySelector('#participant-nav').getBoundingClientRect();
+                          return {tap:hit===el||el.contains(hit),x:b.x,right:b.right,
+                            bottom:b.bottom,dockTop:dock.top,screenWidth:innerWidth,
+                            overflow:document.documentElement.scrollWidth-innerWidth};
+                        }""")
+                        self.assertTrue(rect["tap"],rect)
+                        self.assertLessEqual(rect["overflow"],1,rect)
+                        self.assertGreaterEqual(rect["x"],0,rect)
+                        self.assertLessEqual(rect["right"],width+1,rect)
+                        page.close()
+            finally:
+                browser.close()
+
+    def test_direction_typography_matches_amber_brand(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                for width in (320,390,430):
+                    with self.subTest(width=width):
+                        page=self.open_page(browser,width)
+                        home_title=page.locator("#participant-next-title").evaluate("e=>getComputedStyle(e).fontFamily")
+                        tile_title=page.locator("[data-home-category=hr] .participant-category-title").evaluate("e=>getComputedStyle(e).fontFamily")
+                        page.locator('[data-home-category="hr"]').click()
+                        style=page.evaluate("""() => {
+                          const get=s=>getComputedStyle(document.querySelector(s));
+                          return {
+                            title:get('#offers .participant-direction-guide h2').fontFamily,
+                            paragraph:get('#offers .participant-direction-guide p').fontFamily,
+                            button:get('#offers .participant-direction-action').fontFamily,
+                            eyebrow:get('#offers .participant-direction-eyebrow').fontFamily,
+                            minTap:parseFloat(get('#offers .participant-direction-action').minHeight),
+                            left:get('#offers .participant-direction-guide').paddingLeft,
+                            right:get('#offers .participant-direction-guide').paddingRight,
+                          };
+                        }""")
+                        self.assertIn("Unbounded",home_title)
+                        self.assertEqual(style["title"],tile_title)
+                        self.assertIn("Plus Jakarta Sans",style["paragraph"])
+                        self.assertEqual(style["paragraph"],style["button"])
+                        self.assertEqual(style["paragraph"],style["eyebrow"])
+                        self.assertGreaterEqual(style["minTap"],44)
+                        self.assertEqual(style["left"],style["right"])
                         page.close()
             finally:
                 browser.close()
