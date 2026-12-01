@@ -476,7 +476,7 @@
   }
   const manualStages={
     available:{label:"Доступен",symbol:"○",next:"Изучите условия и возьмите оффер в работу, чтобы начать выполнение."},
-    assigned:{label:"Не начато",symbol:"○",next:"Изучите условия оффера и инструкцию перед выполнением действия."},
+    assigned:{label:"Не начато",symbol:"○",next:"Изучите условия оффера и нажмите «Взять оффер в работу» перед отправкой этапов."},
     in_progress:{label:"В работе",symbol:"◷",next:"Продолжайте выполнять условия оффера. Если возник вопрос, уточните его у администратора."},
     submitted:{label:"Ожидает подтверждения",symbol:"↻",next:"Промежуточные этапы отмечены. Напишите администратору для подтверждения результата."},
     completed:{label:"Завершено",symbol:"✓",next:"Администратор отметил задание завершённым. Это не подтверждение банковского начисления или выплаты."},
@@ -967,9 +967,15 @@
       section.append(hint);offerDialogContent.append(section);
     }
     offerDialogContent.append(offerWorkflowGuide(offer));
+    // An administrator may have preassigned an offer in the `assigned` stage.
+    // Assignment is NOT a participant start: the backend requires /mvp/start
+    // to change that stage to in_progress before accepting milestone reports.
+    // Derive both actions from the same lifecycle state, not just is_assigned.
+    const closed=["completed","rejected"].includes(offer.stage);
+    const accessGranted=offer.can_apply===true && (!offer.requires_request || offer.mfo_approved===true);
+    const needsStart=!closed && (offer.stage==="assigned" || offer.is_assigned!==true);
     // MFO pre-approval is a gate, not a permanent ban on self-start after approval.
-    if(offer.can_apply===true && (!offer.requires_request || offer.mfo_approved) && !offer.is_assigned &&
-       !["completed","rejected"].includes(offer.stage)){
+    if(accessGranted && needsStart){
       const start=document.createElement("button");start.type="button";
       start.className="btn primary participant-offer-start";
       start.textContent="Взять оффер в работу";
@@ -1011,9 +1017,8 @@
     if(offer.requires_request){
       const support=document.createElement('a');support.className='btn ghost';support.href='https://t.me/AffiliatesAdmin';support.target='_blank';support.rel='noopener noreferrer';support.textContent='По вопросам МФО — @AffiliatesAdmin →';offerDialogContent.append(support);
     }
-    if(offer.can_apply===true && offer.is_assigned!==false &&
-       (!offer.requires_request||offer.mfo_approved) &&
-       !["completed","rejected"].includes(offer.stage)){
+    if(accessGranted && offer.is_assigned===true &&
+       ["in_progress","submitted"].includes(offer.stage)){
       const section=document.createElement("section");section.className="participant-offer-report";
       section.append(document.createElement("hr"));
       const title=document.createElement("h3");title.textContent="Мой прогресс";
@@ -1103,7 +1108,9 @@
         action.addEventListener("click",()=>{closeOfferDialog();setParticipantView("profile",true);});
         offerDialogContent.append(action);
       }
-    }else{
+    }else if(!needsStart){
+      // Do not invite participants to complete the external offer before
+      // recording their explicit start in the assignment lifecycle.
       const link=offerExternalLink(offer.referral_url);
       if(link)offerDialogContent.append(link);
     }

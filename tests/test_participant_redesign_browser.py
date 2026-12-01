@@ -255,6 +255,12 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                 browser.close()
 
     def test_active_cards_kpis_navigation_and_mobile_layout(self):
+        # Match the real participant overview: an administrator-assigned offer
+        # stays at 'assigned' until the participant explicitly starts it.
+        active_fixture=FIXTURE.replace(
+            "hold_days:10,stage:'assigned',",
+            "hold_days:10,stage:'assigned',is_assigned:true,can_apply:true,"
+        )
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             try:
@@ -263,7 +269,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         page = browser.new_page(viewport={"width": width, "height": 844})
                         errors = []
                         page.on("pageerror", lambda exc: errors.append(str(exc)))
-                        page.add_init_script(FIXTURE)
+                        page.add_init_script(active_fixture)
                         page.goto(self.base + "/partners/#tgWebAppData=ui-fixture&state=active")
                         page.locator("#participant-nav").wait_for(state="visible")
                         page.wait_for_function("document.querySelector('#kpi-total').textContent.trim()==='4'")
@@ -351,10 +357,9 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         self.assertFalse(dialog.locator(".participant-offer-workflow").evaluate("node=>node.open"))
                         self.assertNotIn("Порядок выполнения",dialog.inner_text())
                         self.assertLessEqual(dialog.locator("#participant-offer-dialog-content .btn.primary").count(),1)
-                        self.assertEqual(
-                            dialog.locator(".participant-offer-link").get_attribute("href"),
-                            "https://example.org/offer",
-                        )
+                        self.assertTrue(dialog.locator(".participant-offer-start").is_visible())
+                        self.assertEqual(dialog.locator(".participant-offer-report-form").count(),0)
+                        self.assertEqual(dialog.locator(".participant-offer-link").count(),0)
                         dialog.get_by_role("button", name="Закрыть подробности").click()
                         self.assertFalse(dialog.is_visible())
                         page.locator('[data-offer-filter="submitted"]').click()

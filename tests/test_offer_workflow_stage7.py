@@ -62,6 +62,28 @@ class Stage7WorkflowTests(unittest.TestCase):
     def assign(self,uid,offer):
         self.assertEqual(self.as_user("/api/admin/mvp/assignment",OWNER,user_id=uid,offer_id=offer)[0],200)
 
+    def test_preassigned_offer_is_not_started_until_lead_explicitly_starts(self):
+        self.register_active(ALICE)
+        offer=self.offer(stages=["application_sent","product_received"])
+        self.assign(ALICE,offer)
+        initial=self.as_user("/api/mvp/overview",ALICE)[1]["offers"][0]
+        self.assertTrue(initial["is_assigned"])
+        self.assertTrue(initial["can_apply"])
+        self.assertEqual(initial["stage"],"assigned")
+        self.assertEqual(initial["next_stage"],"application_sent")
+        code,data=self.as_user("/api/mvp/submit",ALICE,kind="stage",offer_id=offer,
+                               lead_stage="application_sent")
+        self.assertEqual(code,409,data)
+        self.assertIn("Взять в работу",data.get("error",""))
+        started=self.as_user("/api/mvp/start",ALICE,offer_id=offer)
+        self.assertEqual(started[0],200,started[1])
+        self.assertEqual(started[1]["stage"],"in_progress")
+        ready=self.as_user("/api/mvp/overview",ALICE)[1]["offers"][0]
+        self.assertTrue(ready["is_assigned"])
+        self.assertEqual(ready["stage"],"in_progress")
+        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,kind="stage",offer_id=offer,
+                                    lead_stage="application_sent")[0],200)
+
     def test_stage_evidence_is_acl_protected_and_only_staff_can_review(self):
         self.register_active(ALICE)
         self.register_active(BOB)

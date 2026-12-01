@@ -14,6 +14,7 @@ LEAD_BOOT = r"""(() => {
   const fetchOriginal=window.fetch.bind(window);
   const params=new URLSearchParams(location.hash.slice(1));
   let mfoApproved=params.get('mfoApproved')==='1';
+  const preAssigned=params.get('preAssigned')==='1';
   let mfoStarted=false, started=false, reportedStage=false, pendingMfo=false;
   window.__stage7Calls=[];
   window.fetch=(url,opts)=>{
@@ -28,7 +29,7 @@ LEAD_BOOT = r"""(() => {
     if(route==='/mvp/overview')data={statistics:{total:2,in_progress:0,completed:0},
       offers:[
         {id:'manual_c',name:'Дебетовая карта',category:'Дебетовые карты',payout_rub:1000,
-         hold_days:7,stage:started?'in_progress':'assigned',is_assigned:started,
+         hold_days:7,stage:started?'in_progress':'assigned',is_assigned:started||preAssigned,
          target_action:'Оформить',can_apply:true,
          unavailable_reason:'',lead_stages:['application_sent','meeting_scheduled'],
          next_stage:reportedStage?null:'application_sent',
@@ -93,6 +94,45 @@ class Stage7BrowserTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=2)
+
+    def test_admin_preassigned_offer_requires_explicit_start_before_reporting(self):
+        # Regression for the real /mvp/overview state after an admin assigns
+        # a lead: is_assigned=true, stage='assigned'. The API correctly rejects
+        # /mvp/submit in this state, so the UI must expose /mvp/start instead.
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(headless=True)
+            try:
+                for width in (320,375,390,430):
+                    with self.subTest(width=width):
+                        page=browser.new_page(viewport={'width':width,'height':844})
+                        errors=[]
+                        page.on('pageerror',lambda exc:errors.append(str(exc)))
+                        page.add_init_script(LEAD_BOOT)
+                        page.goto(self.base+'/partners/#tgWebAppData=stage7&preAssigned=1')
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent?.trim() === '2'")
+                        page.locator('#participant-nav [data-view="offers"]').click()
+                        card=page.locator('.participant-offers .offer-item').filter(has_text='Дебетовая карта')
+                        card.locator('.participant-offer-detail-button').click()
+                        self.assertTrue(page.locator('.participant-offer-start').is_visible())
+                        self.assertEqual(page.locator('.participant-offer-report-form').count(),0)
+                        self.assertEqual(page.locator('.participant-offer-final-contact').count(),0)
+                        self.assertEqual(page.locator('.participant-offer-link').count(),0)
+                        self.assertIn('Взять оффер в работу',page.locator('.participant-offer-full-next').inner_text())
+                        page.locator('.participant-offer-start').click()
+                        page.locator('#participant-offer-dialog').wait_for(state='hidden')
+                        calls=page.evaluate('window.__stage7Calls')
+                        self.assertEqual(len(calls),1)
+                        self.assertEqual(calls[0]['kind'],'start')
+                        self.assertEqual(calls[0]['offer_id'],'manual_c')
+                        card.locator('.participant-offer-detail-button').click()
+                        self.assertEqual(page.locator('.participant-offer-start').count(),0)
+                        self.assertTrue(page.locator('.participant-offer-report-form').is_visible())
+                        self.assertEqual(page.locator('.participant-offer-link').get_attribute('href'),
+                                         'https://bank.test/debit')
+                        self.assertFalse(errors,errors)
+                        page.close()
+            finally:
+                browser.close()
 
     def test_approved_mfo_can_start_and_report_intermediate_stage(self):
         # MFO retains manager pre-approval; once approved, the participant
