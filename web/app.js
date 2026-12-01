@@ -528,6 +528,47 @@
     img.loading="lazy";img.decoding="async";img.setAttribute("aria-hidden","true");
     card.prepend(img);card.classList.add("has-offer-logo");
   }
+  let offerArtworkSequence=0;
+  function offerArtworkCategory(offer){
+    const description=String(offer?.category||"")+" "+String(offer?.name||"");
+    for(const category of ["rko","mfo","hr","cards"]){
+      if(categoryFilters[category].pattern.test(description))return category;
+    }
+    // Unknown banking categories get a neutral card illustration, not a
+    // fabricated bank logo or invented offer conditions.
+    return "cards";
+  }
+  function appendOfferArtwork(card,offer){
+    const category=offerArtworkCategory(offer);
+    const original=document.querySelector('[data-home-category="'+category+'"] .participant-category-art svg');
+    if(!original)return;
+    const artwork=document.createElement("span");
+    artwork.className="participant-card-art";
+    artwork.setAttribute("aria-hidden","true");
+    const svg=original.cloneNode(true);
+    // Each inline SVG owns its gradient IDs: clones must not reference the
+    // first Home SVG's paint server across multiple catalogue cards.
+    const renamed=new Map();
+    const suffix="-offer-art-"+(++offerArtworkSequence);
+    svg.querySelectorAll("[id]").forEach(node=>{
+      const previous=node.id;
+      renamed.set(previous,previous+suffix);
+      node.id=previous+suffix;
+    });
+    if(renamed.size){
+      svg.querySelectorAll("*").forEach(node=>{
+        for(const attribute of Array.from(node.attributes)){
+          const value=attribute.value.replace(/url\(#([^)]+)\)/g,(match,id)=>
+            renamed.has(id)?"url(#"+renamed.get(id)+")":match);
+          if(value!==attribute.value)node.setAttribute(attribute.name,value);
+        }
+      });
+    }
+    svg.setAttribute("focusable","false");
+    artwork.append(svg);
+    card.dataset.visualCategory=category;
+    card.append(artwork);
+  }
   let manualOffers=[];
   let manualFilter="all";
   let manualSort="recent";
@@ -645,15 +686,22 @@
     const title=document.createElement("strong");title.textContent=entry.title;
     const detail=document.createElement("p");detail.textContent=entry.detail;
     const date=document.createElement("time");date.textContent=eventTimestamp(entry.time);
-    row.append(title,detail,date);
     if(interactive){
+      row.classList.add("participant-activity-card");
+      const content=document.createElement("div");content.className="participant-activity-card-content";
+      content.append(title,detail,date);
+      row.append(content);
       const offer=manualOffers.find(item=>item.id===entry.offer_id);
       if(offer){
-        const open=document.createElement("button");open.type="button";open.className="btn ghost";
+        appendOfferArtwork(row,offer);
+        const footer=document.createElement("div");footer.className="participant-activity-card-footer";
+        const open=document.createElement("button");open.type="button";open.className="btn ghost participant-activity-open";
         open.textContent="Открыть оффер →";
         open.addEventListener("click",()=>{setParticipantView("offers",true);openOfferDetail(offer);});
-        row.append(open);
+        footer.append(open);row.append(footer);
       }
+    }else{
+      row.append(title,detail,date);
     }
     return row;
   }
@@ -1156,6 +1204,7 @@
     for(const offer of offers){
       const item=document.createElement("article");item.className="offer-item offer-editorial-dark";
       attachOfferLogo(item,offer);
+      appendOfferArtwork(item,offer);
       const top=document.createElement("div");top.className="participant-offer-top";
       const heading=document.createElement("div");heading.className="participant-offer-heading";
       const category=document.createElement("span");category.className="participant-offer-category";
