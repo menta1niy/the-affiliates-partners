@@ -34,6 +34,67 @@ class OfferDetailVisualP0(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join(timeout=3)
 
+    def test_modal_header_is_aligned_with_close_control(self):
+        """The section kicker and X must occupy one compact, centred row."""
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                for width in (320, 375, 390, 430, 768, 1280):
+                    with self.subTest(width=width):
+                        page = browser.new_page(viewport={"width":width,"height":844},
+                                                reduced_motion="reduce")
+                        errors = []
+                        page.on("pageerror", lambda e: errors.append(str(e)))
+                        page.add_init_script(FIXTURE)
+                        page.goto(self.url)
+                        page.wait_for_function("document.querySelector('#kpi-total')?.textContent === '4'")
+                        page.locator('#participant-nav [data-view="offers"]').click()
+                        page.locator('#offers .offer-item .participant-offer-detail-button').first.click()
+                        dialog = page.locator('#participant-offer-dialog')
+                        dialog.wait_for(state='visible')
+                        geometry = page.evaluate("""() => {
+                          const d=document.querySelector('#participant-offer-dialog');
+                          const head=d.querySelector('.participant-offer-dialog-head');
+                          const label=head.querySelector('.section-kicker');
+                          const close=d.querySelector('#participant-offer-close');
+                          const category=d.querySelector('.participant-offer-category');
+                          const name=d.querySelector('#participant-offer-dialog-title');
+                          const box=el=>{const r=el.getBoundingClientRect();return {
+                            left:r.left,right:r.right,top:r.top,bottom:r.bottom,
+                            centerY:(r.top+r.bottom)/2,height:r.height
+                          }};
+                          const range=document.createRange();range.selectNodeContents(label);
+                          return {head:box(head),label:box(label),close:box(close),
+                            category:box(category),name:box(name),
+                            rows:[...range.getClientRects()].length,
+                            display:getComputedStyle(head).display,
+                            labelText:label.textContent.trim(),
+                            pageOverflow:document.documentElement.scrollWidth-innerWidth,
+                            dialogOverflow:d.scrollWidth-d.clientWidth
+                          };
+                        }""")
+                        self.assertEqual(geometry['display'],'grid',geometry)
+                        self.assertEqual(geometry['labelText'],'ПОДРОБНОСТИ ПРЕДЛОЖЕНИЯ')
+                        self.assertEqual(geometry['rows'],1,geometry)
+                        self.assertLessEqual(abs(geometry['label']['centerY']-geometry['close']['centerY']),2,geometry)
+                        self.assertLessEqual(abs(geometry['label']['left']-geometry['category']['left']),1,geometry)
+                        self.assertLessEqual(geometry['label']['right']+8,geometry['close']['left'],geometry)
+                        self.assertLessEqual(geometry['close']['right'],geometry['head']['right']+1,geometry)
+                        self.assertGreaterEqual(geometry['close']['height'],44,geometry)
+                        self.assertGreaterEqual(geometry['category']['top']-geometry['head']['bottom'],0,geometry)
+                        self.assertLessEqual(geometry['category']['top']-geometry['head']['bottom'],35,geometry)
+                        self.assertLessEqual(geometry['pageOverflow'],1,geometry)
+                        self.assertLessEqual(geometry['dialogOverflow'],1,geometry)
+                        if width in (320,390):
+                            page.screenshot(path=str(Path(__file__).parent /
+                                f'_p0_offer_header_{width}.png'))
+                        dialog.locator('#participant-offer-close').click()
+                        self.assertFalse(dialog.is_visible())
+                        self.assertFalse(errors,errors)
+                        page.close()
+            finally:
+                browser.close()
+
     def test_mobile_offer_details_stage_hint_and_category_art(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)

@@ -5176,7 +5176,43 @@ dialog select,dialog input { max-width:100%; }
   max-width:100%;overflow-wrap:break-word;
 }
 .participant-app #participant-offer-dialog .participant-offer-dialog-head {
-  gap:12px;margin-bottom:12px;align-items:flex-start;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 44px;
+  align-items:center;
+  column-gap:12px;
+  min-height:48px;
+  margin:0 0 14px;
+  padding:0;
+  flex-wrap:nowrap;
+}
+.participant-app #participant-offer-dialog .participant-offer-dialog-head .section-kicker {
+  display:block;
+  align-self:center;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  font-family:var(--font-body);
+  font-size:clamp(10px,2.7vw,11px);
+  font-weight:750;
+  line-height:1.45;
+  letter-spacing:.055em;
+  white-space:normal;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+.participant-app #participant-offer-dialog #participant-offer-close {
+  grid-column:2;
+  justify-self:end;
+  align-self:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+}
+.participant-app #participant-offer-dialog #participant-offer-close .participant-offer-close-label {
+  display:none;
 }
 .participant-app #participant-offer-dialog :is(button,.btn,a[role="button"],input,select,textarea) {
   box-sizing:border-box;max-width:100%;
