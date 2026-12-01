@@ -4,16 +4,18 @@ import time
 import unittest
 
 from server import db
-from tests.test_registration import HttpHarness, OWNER
+from tests import test_registration as registration
+
+OWNER = registration.OWNER
 
 
 class StaffOwnerParityOffersTests(unittest.TestCase):
-    post = HttpHarness.post
-    as_user = HttpHarness.as_user
-    stop_server = HttpHarness.stop_server
+    post = registration.HttpHarness.post
+    as_user = registration.HttpHarness.as_user
+    stop_server = registration.HttpHarness.stop_server
 
     def setUp(self):
-        HttpHarness.setUp(self)
+        registration.HttpHarness.setUp(self)
         self.staff, self.admin, self.lead, self.other_lead = 891001, 891002, 891003, 891004
         db.initialize()
         now = int(time.time())
@@ -33,10 +35,11 @@ class StaffOwnerParityOffersTests(unittest.TestCase):
                              "registered_at,updated_at) VALUES(?,'Tester',?,'active',?,?,?,?)",
                              (uid, role, agency, manager, now, now))
 
-    def offer(self, actor=OWNER, category="Дебетовая карта"):
+    def offer(self, actor=OWNER, category="Дебетовая карта", stages=None):
         status, body = self.as_user("/api/admin/mvp/offer", actor, name="QA offer",
             category=category, target_action="Оформить", payout_rub=950, hold_days=7,
-            referral_url="https://example.test/offer", lead_stages=["application_sent", "product_received"])
+            referral_url="https://example.test/offer",
+            **({"lead_stages": stages} if stages is not None else {}))
         self.assertEqual(status, 200, body)
         return body["offer_id"]
 
@@ -64,18 +67,23 @@ class StaffOwnerParityOffersTests(unittest.TestCase):
                     offer_id=offer)[0], 200)
 
     def test_review_optional_proof_global_evidence_and_stage_progression(self):
-        offer = self.offer()
+        offer = self.offer(stages=["application_sent", "product_received", "account_opened"])
         self.assertEqual(self.as_user("/api/mvp/start", self.lead, offer_id=offer)[0], 200)
+        code, first = self.as_user("/api/mvp/submit", self.lead,
+            offer_id=offer, kind="stage", lead_stage="application_sent")
+        self.assertEqual(code, 200, first)
+        self.assertEqual(first["event"]["review_status"], "reported")
         raw = b"PK\x03\x04proof data"
         code, reported = self.as_user("/api/mvp/submit", self.lead,
             offer_id=offer, kind="stage", lead_stage="product_received",
             file={"name": "proof.custom", "data": base64.b64encode(raw).decode()})
         self.assertEqual(code, 200, reported)
+        self.assertEqual(reported["event"]["review_status"], "reported")
         event_id = reported["event"]["id"]
         self.assertEqual(self.as_user("/api/mvp/submit", self.lead, offer_id=offer,
             kind="stage", lead_stage="application_sent")[0], 409)
         for actor in (OWNER, self.admin, self.staff):
-            code, queue = self.as_user("/api/admin/mvp/events", actor)
+            code, queue = self.as_user("/api/admin/mvp/events", actor, status="all")
             self.assertEqual(code, 200, queue)
             self.assertIn(event_id, [row["id"] for row in queue["events"]])
             code, proof = self.as_user("/api/admin/mvp/evidence", actor, event_id=event_id)
@@ -86,21 +94,20 @@ class StaffOwnerParityOffersTests(unittest.TestCase):
         self.assertEqual(self.as_user("/api/mvp/evidence", self.other_lead,
             event_id=event_id)[0], 404)
         self.assertEqual(self.as_user("/api/admin/mvp/review-event", self.staff,
-            event_id=event_id, decision="approve")[0], 200)
+            event_id=event_id, decision="approve")[0], 409)
         self.assertEqual(self.as_user("/api/admin/mvp/review-event", self.admin,
             event_id=event_id, decision="approve")[0], 409)
-        code, second = self.as_user("/api/mvp/submit", self.lead, offer_id=offer,
-            kind="stage", lead_stage="application_sent")
-        self.assertEqual(code, 200, second)
-        self.assertEqual(self.as_user("/api/admin/mvp/review-event", self.admin,
-            event_id=second["event"]["id"], decision="approve")[0], 200)
+        self.assertEqual(self.as_user("/api/mvp/submit", self.lead, offer_id=offer,
+            kind="stage", lead_stage="account_opened")[0], 403)
+        self.assertEqual(self.as_user("/api/admin/mvp/assignment", self.admin,
+            user_id=self.lead, offer_id=offer, stage="completed")[0], 200)
         code, overview = self.as_user("/api/mvp/overview", self.lead)
         self.assertEqual(code, 200, overview)
         self.assertEqual(next(item for item in overview["offers"] if item["id"] == offer)["stage"],
-                         "submitted")
+                         "completed")
 
     def test_mfo_request_is_still_mandatory_and_reviewable_by_staff(self):
-        offer = self.offer(category="МФО")
+        offer = self.offer(category="МФО", stages=["application_sent", "product_received"])
         self.assertEqual(self.as_user("/api/mvp/start", self.lead, offer_id=offer)[0], 409)
         self.assertEqual(self.as_user("/api/mvp/submit", self.lead,
             kind="stage", offer_id=offer, lead_stage="application_sent")[0], 403)
@@ -109,5 +116,10 @@ class StaffOwnerParityOffersTests(unittest.TestCase):
         self.assertEqual(code, 200, request)
         self.assertEqual(self.as_user("/api/admin/mvp/review-event", self.staff,
             event_id=request["event"]["id"], decision="approve")[0], 200)
+        self.assertEqual(self.as_user("/api/mvp/start", self.lead, offer_id=offer)[0], 200)
+        code, reported = self.as_user("/api/mvp/submit", self.lead,
+            kind="stage", offer_id=offer, lead_stage="application_sent")
+        self.assertEqual(code, 200, reported)
+        self.assertEqual(reported["event"]["review_status"], "reported")
         self.assertEqual(self.as_user("/api/mvp/submit", self.lead,
-            kind="stage", offer_id=offer, lead_stage="product_received")[0], 200)
+            kind="stage", offer_id=offer, lead_stage="product_received")[0], 403)

@@ -190,12 +190,22 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                 browser.close()
 
     def test_stage_submission_accepts_optional_evidence(self):
-        """The participant can report a real stage without attaching a file."""
+        """Manual start is mandatory; only an intermediate stage can be reported without a file."""
         fixture = (FIXTURE
+            .replace("  const initial = window.fetch.bind(window);",
+                     "  let started=false;\n  const initial = window.fetch.bind(window);")
             .replace("stage:'assigned',\n           target_action:",
-                     "stage:'assigned',can_apply:true,is_assigned:true,"
-                     "lead_stages:['application_sent'],next_stage:'application_sent',\n           target_action:")
+                     "stage:started?'in_progress':'assigned',can_apply:true,is_assigned:started,"
+                     "lead_stages:['application_sent','meeting_scheduled'],"
+                     "next_stage:'application_sent',\n           target_action:")
             .replace("    return initial(url,options);", """
+    if(endpoint === '/mvp/start') {
+      window.__startedOffer = JSON.parse(options.body);
+      started=true;
+      return Promise.resolve(new Response(JSON.stringify({started:true,stage:'in_progress'}),{
+        status:200,headers:{'Content-Type':'application/json'}
+      }));
+    }
     if(endpoint === '/mvp/submit') {
       window.__submittedStage = JSON.parse(options.body);
       return Promise.resolve(new Response(JSON.stringify({ok:true}),{
@@ -206,7 +216,7 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
             try:
-                for width in (320,390):
+                for width in (320,375,390,430):
                     with self.subTest(width=width):
                         page = browser.new_page(viewport={"width":width,"height":844})
                         page.add_init_script(fixture)
@@ -217,8 +227,19 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         first.locator(".participant-offer-detail-button").click()
                         dialog = page.locator("#participant-offer-dialog")
                         self.assertTrue(dialog.is_visible())
+                        self.assertEqual(dialog.locator(".participant-offer-report-form").count(),0)
+                        self.assertTrue(dialog.locator(".participant-offer-start").is_visible())
+                        dialog.locator(".participant-offer-start").click()
+                        dialog.wait_for(state="hidden")
+                        page.wait_for_function("Boolean(window.__startedOffer)")
+                        self.assertEqual(page.evaluate("window.__startedOffer.offer_id"),"manual_a")
+                        first.locator(".participant-offer-detail-button").click()
+                        self.assertTrue(dialog.is_visible())
+                        self.assertEqual(dialog.locator(".participant-offer-start").count(),0)
                         form = dialog.locator(".participant-offer-report-form")
                         self.assertTrue(form.is_visible())
+                        self.assertEqual(form.locator("select option").evaluate_all(
+                            "items=>items.map(item=>item.value)"),["application_sent"])
                         self.assertEqual(form.locator('input[type="file"]').count(),1)
                         self.assertFalse(form.locator('input[type="file"]').get_attribute("required"))
                         form.locator("select").select_option("application_sent")
@@ -340,9 +361,10 @@ class ParticipantRedesignBrowserTests(unittest.TestCase):
                         self.assertEqual(page.locator("#offers .offer-item").count(), 1)
                         self.assertIn("Третье предложение", page.locator("#offers").inner_text())
                         self.assertEqual(page.locator("#offers .participant-offer-next").count(),0)
-                        self.assertEqual(page.locator("#offers .participant-offer-detail-button").first.inner_text(),"Проверить статус →")
+                        self.assertEqual(page.locator("#offers .participant-offer-detail-button").first.inner_text(),
+                                         "Связаться для подтверждения →")
                         self.assertEqual(page.locator("#offers .participant-offer-status").get_attribute("data-status"),"submitted")
-                        self.assertIn("На проверке",page.locator("#offers .participant-offer-status").inner_text())
+                        self.assertIn("Ожидает подтверждения",page.locator("#offers .participant-offer-status").inner_text())
                         page.locator('[data-offer-filter="completed"]').click()
                         self.assertEqual(page.locator("#offers .participant-offer-next").count(),0)
                         self.assertEqual(page.locator("#offers .participant-offer-detail-button").first.inner_text(),"Посмотреть результат →")

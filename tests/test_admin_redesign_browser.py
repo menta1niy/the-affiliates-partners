@@ -273,22 +273,35 @@ class AdminRedesignBrowserTests(unittest.TestCase):
                         dialog.wait_for(state='visible')
                         dialog.get_by_text('Дебетовая карта Альфа Банк').first.wait_for()
                         self.assertEqual(dialog.locator('.admin-catalog-card').count(),1)
-                        self.assertEqual(dialog.locator('form.admin-catalog-form').count(),1)
+                        editor=dialog.locator('form.admin-catalog-form')
+                        self.assertEqual(editor.count(),1)
+                        # The duplicate "Добавить оффер" control was removed:
+                        # creation is the form's default mode, not a second button.
+                        self.assertEqual(editor.locator('.admin-catalog-form-heading h3').inner_text(),
+                                         'Добавить оффер')
+                        self.assertEqual(dialog.get_by_role('button',name='Добавить оффер').count(),0)
+                        self.assertTrue(editor.get_by_role('button',name='Сохранить оффер').is_visible())
                         self.assertEqual(dialog.get_by_role('button',name='Удалить',exact=True).count(),1)
                         dialog.get_by_role('button',name='Закрыть').click()
                         if role in ('owner','admin'):
                             page.locator('#admin-offers-list').get_by_role('button',name='Редактировать').first.click()
                             editor=page.locator('#mvp-catalog-dialog form.admin-catalog-form')
+                            self.assertEqual(editor.locator('.admin-catalog-form-heading h3').inner_text(),
+                                             'Редактировать оффер')
                             self.assertEqual(editor.locator('input[name="name"]').input_value(),
                                 'Дебетовая карта Альфа Банк — длинное наименование')
                             editor.get_by_role('button',name='Отменить редактирование').click()
+                            self.assertEqual(editor.locator('.admin-catalog-form-heading h3').inner_text(),
+                                             'Добавить оффер')
                             page.locator('#mvp-catalog-dialog').get_by_role('button',name='Закрыть').click()
                         page.locator('[data-section="people"]').click()
                         page.locator('[data-subtab="users"]').click()
                         page.locator('#users-list').get_by_role('button',name='Карточка').first.click()
                         profile=page.locator('#participant-detail')
                         self.assertTrue(profile.is_visible())
-                        profile.get_by_role('button',name='Сохранить статус').wait_for()
+                        # The unified participant-offer editor performs the
+                        # final operator decision via a single stage action.
+                        profile.get_by_role('button',name='Сохранить этап').wait_for()
                         profile.get_by_role('button',name='Убрать оффер').wait_for()
                         profile.get_by_role('button',name='Закрыть').click()
                         page.close()

@@ -77,7 +77,13 @@ class Stage11StatisticsTests(unittest.TestCase):
         self.assertEqual(credited["potential"]["hold_rub"], 0)
         self.assertEqual(credited["verified"]["available_rub"], 700)
         self.assertEqual(credited["verified"]["paid_rub"], 0)
-        withdrawal = self.as_user("/api/finance/withdraw", ALICE, amount_rub=400,payout_phone="+79000000000",payout_bank="Test Bank")[1]["withdrawal"]["id"]
+        self.assertEqual(self.as_user("/api/finance/withdraw", ALICE,
+                         amount_rub=400, payout_phone="+79000000000", payout_bank="Test Bank")[0], 410)
+        withdrawal = 'wd_' + '2' * 24
+        with db.transaction() as conn:
+            conn.execute('INSERT INTO finance_withdrawals(id,telegram_id,amount_rub,status,'
+                         'created_at,updated_at,payout_details_encrypted) '
+                         "VALUES(?,?,400,'pending',123,123,'')", (withdrawal, ALICE))
         _, reserved = self.as_user("/api/statistics/overview", ALICE)
         self.assertEqual(reserved["verified"]["reserved_rub"], 400)
         self.assertEqual(reserved["verified"]["available_rub"], 300)
@@ -95,10 +101,12 @@ class Stage11StatisticsTests(unittest.TestCase):
         self.ready(ALICE)
         self.ready(BOB)
         self.offer(ALICE)
-        self.assertEqual(self.as_user("/api/statistics/overview", OWNER)[0], 403)
+        # Administrator reads require an explicit participant ID; do not
+        # expose another participant's data by default.
+        self.assertEqual(self.as_user("/api/statistics/overview", OWNER)[0], 404)
         other = self.as_user("/api/statistics/overview", BOB)[1]
         self.assertEqual(other["assigned_count"], 0)
         self.assertEqual(other["potential"]["not_started_rub"], 1000)
         self.assertEqual(self.as_user("/api/statistics/overview", ALICE,
-                                      user_id=BOB)[1]["assigned_count"], 1)
+                                      user_id=BOB)[0], 403)
         self.assertEqual(self.post("/api/statistics/overview", {"initData":"bad"})[0], 401)

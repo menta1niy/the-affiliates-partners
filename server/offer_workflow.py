@@ -1,4 +1,4 @@
-"""Participant-declared milestones, evidence and manually reviewed MFO requests.
+"""Participant-declared intermediate milestones and private final verification.
 
 Never treats a participant declaration as bank attribution, credited or paid.
 Screenshots are only retrievable through authenticated, scoped POST endpoints.
@@ -113,20 +113,19 @@ def _assignment(conn, actor, offer_id):
                        "JOIN manual_offers o ON o.id=a.offer_id "
                        "WHERE a.telegram_id=? AND a.offer_id=?", (actor, offer_id)).fetchone()
     if row is None:
-        published = conn.execute("SELECT id FROM manual_offers WHERE id=? AND active=1 AND deleted_at=0",
+        published = conn.execute("SELECT category FROM manual_offers WHERE id=? AND active=1 AND deleted_at=0",
                                  (offer_id,)).fetchone()
-        if not published:
-            raise db.Problem(404, "Оффер недоступен")
-        conn.execute("INSERT INTO manual_assignments(telegram_id,offer_id,stage,note,updated_at) "
-                     "VALUES(?,?,'in_progress','',?) ON CONFLICT(telegram_id,offer_id) DO NOTHING",
-                     (actor, offer_id, int(time.time())))
-        row = conn.execute("SELECT o.*,a.stage FROM manual_assignments a "
-                           "JOIN manual_offers o ON o.id=a.offer_id "
-                           "WHERE a.telegram_id=? AND a.offer_id=?", (actor, offer_id)).fetchone()
+        if published and is_mfo(published["category"]):
+            raise db.Problem(403, "Сначала запросите и получите одобрение МФО")
+        raise db.Problem(409, "Сначала возьмите оффер в работу")
     if not row["active"] or row["deleted_at"]:
         raise db.Problem(409, "Оффер отключён")
     if row["stage"] in ("completed", "rejected"):
         raise db.Problem(409, "Назначение закрыто администратором")
+    if is_mfo(row["category"]) and not mfo_approved(conn, actor, offer_id):
+        raise db.Problem(403, "Сначала запросите и получите одобрение МФО")
+    if row["stage"] == "assigned":
+        raise db.Problem(409, "Сначала нажмите «Взять в работу»")
     return row, user
 
 
@@ -144,11 +143,9 @@ def send(actor, owner_id, data):
         raise db.Problem(400, "Некорректный тип отправки")
     stage = data.get("lead_stage", "")
     if kind == "mfo_request":
-        if stage not in ("", None) or data.get("screenshot") or data.get("file") or data.get("proof_url"):
+        if stage not in ("", None) or data.get("proof_url") or data.get("file") or data.get("screenshot"):
             raise db.Problem(400, "Запрос МФО не требует подтверждений")
-        stage = ""
-        link = ""
-        screenshot, evidence_type = None, ""
+        stage, link, screenshot, evidence_type = "", "", None, ""
     else:
         if not isinstance(stage, str) or stage not in mvp.LEAD_STAGE_LABELS:
             raise db.Problem(400, "Некорректный этап")
@@ -157,65 +154,93 @@ def send(actor, owner_id, data):
             raise db.Problem(400, "Некорректная ссылка подтверждения")
         link = mvp._url(raw_url)
         screenshot, evidence_type = _screenshot(data.get("file", data.get("screenshot")))
-        # A lead may report a milestone before obtaining any evidence. Staff can
-        # request a supporting file later; declarations still require review.
     db.initialize()
     with db.transaction() as conn:
         mvp.schema(conn)
         schema(conn)
+        if kind == "mfo_request":
+            if not isinstance(offer_id, str) or not mvp.OFFER_ID.fullmatch(offer_id):
+                raise db.Problem(400, "Некорректный оффер")
+            user = db.get_user(conn, actor)
+            if not user or user["status"] != "active" or user["role"] not in ("lead", "referrer"):
+                raise db.Problem(403, "Запрос доступен только подтверждённому участнику")
+            offer = conn.execute("SELECT id,category,name FROM manual_offers WHERE id=? AND active=1 AND deleted_at=0",
+                                 (offer_id,)).fetchone()
+            if not offer:
+                raise db.Problem(404, "Оффер недоступен")
+            if not is_mfo(offer["category"]):
+                raise db.Problem(400, "Запрос доступен только для МФО")
+            if mfo_approved(conn, actor, offer_id):
+                raise db.Problem(409, "МФО уже согласован")
+            if conn.execute("SELECT 1 FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
+                            "AND kind='mfo_request' AND review_status='pending' LIMIT 1",
+                            (actor, offer_id)).fetchone():
+                raise db.Problem(409, "Запрос МФО уже на рассмотрении")
+            now = int(time.time())
+            event_id = "evt_" + secrets.token_hex(12)
+            # A request is NOT permission to start; the assignment stays
+            # 'assigned' until an administrator explicitly approves.
+            conn.execute("INSERT INTO manual_assignments(telegram_id,offer_id,stage,note,updated_at) "
+                         "VALUES(?,?,'assigned','',?) ON CONFLICT(telegram_id,offer_id) DO NOTHING",
+                         (actor, offer_id, now))
+            conn.execute("INSERT INTO manual_offer_events(id,telegram_id,offer_id,kind,lead_stage,proof_url,"
+                         "evidence_data,evidence_type,review_status,created_at) "
+                         "VALUES(?,?,?,'mfo_request','','',NULL,'','pending',?)",
+                         (event_id, actor, offer_id, now))
+            db.audit(conn, actor, "manual_mfo_access_requested", actor, "offer=" + offer_id)
+            db.enqueue(conn, "mfo_request:" + event_id, owner_id,
+                       "The Affiliates Partners\nЗапрос доступа к МФО.\n"
+                       "ID участника: " + str(user["internal_id"]) + "\nОффер: " + offer["name"][:90])
+            return {"event": {"id": event_id, "kind": kind, "lead_stage": "",
+                              "review_status": "pending"}, "created": True}
         offer, user = _assignment(conn, actor, offer_id)
-        mfo = is_mfo(offer["category"])
-        if kind == "mfo_request" and not mfo:
-            raise db.Problem(400, "Запрос доступен только для МФО")
-        if kind == "stage":
-            allowed = json.loads(offer["lead_stages"])
-            if stage not in allowed:
-                raise db.Problem(400, "Этот этап не включён для оффера")
-            if mfo and not mfo_approved(conn, actor, offer_id):
-                raise db.Problem(403, "Сначала запросите и получите одобрение МФО")
-            # Users may choose any configured milestone. Pending reports and
-            # previously approved milestones remain protected below.
-        if kind == "mfo_request" and mfo_approved(conn, actor, offer_id):
-            raise db.Problem(409, "МФО уже согласован")
+        allowed = json.loads(offer["lead_stages"])
+        if stage not in allowed:
+            raise db.Problem(400, "Этот этап не включён для оффера")
+        if stage == allowed[-1]:
+            # Only the administrator may mark the final milestone completed.
+            # Disallow a forged direct POST, including for single-stage offers.
+            raise db.Problem(403, "Финальный результат согласуется лично с администратором")
+        if is_mfo(offer["category"]) and not mfo_approved(conn, actor, offer_id):
+            raise db.Problem(403, "Сначала запросите и получите одобрение МФО")
         pending = conn.execute("SELECT 1 FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
-                               "AND kind=? AND review_status='pending' LIMIT 1",
-                               (actor, offer_id, kind)).fetchone()
+                               "AND kind='stage' AND review_status='pending' LIMIT 1",
+                               (actor, offer_id)).fetchone()
         if pending:
             raise db.Problem(409, "Предыдущая отправка ещё на рассмотрении")
-        if kind == "stage":
-            approved = conn.execute("SELECT 1 FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
-                                    "AND kind='stage' AND lead_stage=? AND review_status='approved' LIMIT 1",
-                                    (actor, offer_id, stage)).fetchone()
-            if approved:
-                raise db.Problem(409, "Этап уже был подтверждён менеджером")
+        recorded = conn.execute("SELECT 1 FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
+                                "AND kind='stage' AND lead_stage=? AND review_status IN ('reported','approved') LIMIT 1",
+                                (actor, offer_id, stage)).fetchone()
+        if recorded:
+            raise db.Problem(409, "Этап уже отмечен")
+        before = {item["lead_stage"] for item in conn.execute(
+            "SELECT lead_stage FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
+            "AND kind='stage' AND review_status IN ('reported','approved')",
+            (actor, offer_id)).fetchall()}
+        next_allowed = next((code for code in allowed[:-1] if code not in before), None)
+        if stage != next_allowed:
+            raise db.Problem(409, "Сначала отметьте предыдущий этап")
         event_id = "evt_" + secrets.token_hex(12)
         now = int(time.time())
         conn.execute("INSERT INTO manual_offer_events(id,telegram_id,offer_id,kind,lead_stage,proof_url,"
-                     "evidence_data,evidence_type,review_status,created_at) VALUES(?,?,?,?,?,?,?,?,'pending',?)",
+                     "evidence_data,evidence_type,review_status,created_at) VALUES(?,?,?,?,?,?,?,?,'reported',?)",
                      (event_id, actor, offer_id, kind, stage, link, screenshot, evidence_type, now))
-        if kind == "stage" and not mfo:
-            # A submitted milestone is really awaiting review now, not still
-            # 'assigned'. Keep bank attribution/finance entirely separate.
-            conn.execute("UPDATE manual_assignments SET stage='submitted',updated_at=? "
-                         "WHERE telegram_id=? AND offer_id=?",
-                         (now, actor, offer_id))
-        db.audit(conn, actor, "manual_offer_event_submitted", actor,
-                 "offer=" + offer_id + ";type=" + kind + ";stage=" + stage)
-        recipients = {owner_id}
-        if user["manager_id"]:
-            recipients.add(user["manager_id"])
-        for recipient in recipients:
-            db.enqueue(conn, "offer_event:" + event_id + ":" + str(recipient), recipient,
-                       "The Affiliates Partners\nНовый результат по офферу на рассмотрении.\n"
-                       "ID участника: " + str(user["internal_id"]) +
-                       "\nОффер: " + offer["name"][:90])
-        db.enqueue(conn, "offer_event_received:" + event_id, actor,
-                   "The Affiliates Partners\n" +
-                   ("Ваш запрос МФО отправлен и ожидает рассмотрения." if kind == "mfo_request"
-                    else "Ваш отчёт по офферу отправлен и ожидает рассмотрения.") +
-                   "\nОффер: " + offer["name"][:90])
+        recorded_stages = {item["lead_stage"] for item in conn.execute(
+            "SELECT lead_stage FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
+            "AND kind='stage' AND review_status IN ('reported','approved')",
+            (actor, offer_id)).fetchall()}
+        ready_for_chat = all(code in recorded_stages for code in allowed[:-1])
+        # 'submitted' now means all intermediate stages have been reported and
+        # the final result awaits PERSONAL operator verification in Telegram.
+        # This is NOT a paid/credited status and never creates finance entries.
+        next_stage = "submitted" if ready_for_chat else "in_progress"
+        conn.execute("UPDATE manual_assignments SET stage=?,updated_at=? WHERE telegram_id=? AND offer_id=?",
+                     (next_stage, now, actor, offer_id))
+        db.audit(conn, actor, "manual_offer_stage_reported", actor,
+                 "offer=" + offer_id + ";stage=" + stage)
         return {"event": {"id": event_id, "kind": kind, "lead_stage": stage,
-                          "review_status": "pending"}, "created": True}
+                          "review_status": "reported"}, "created": True,
+                "awaiting_admin_confirmation": ready_for_chat}
 
 
 def my_events(actor, owner_id, data):

@@ -6025,3 +6025,39 @@ dialog select,dialog input { max-width:100%; }
   .participant-app #participant-activity-timeline .participant-activity-card,
   .participant-app #participant-activity-timeline .participant-activity-open {transition:none;}
 }
+
+/* Participant finance: one balance and one contact point in Profile. */
+.participant-app #participant-profile-view #participant-finance-entry,
+.participant-app #participant-profile-view #participant-profile-support {display:none!important;}
+.participant-app #participant-finance-panel .participant-finance-stats > div:first-child {
+  border-color:rgba(228,163,74,.42);background:rgba(228,163,74,.08);
+}
+.participant-app #participant-finance-panel .participant-finance-contact {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:14px;padding:17px;border:1px solid rgba(228,163,74,.35);
+  border-radius:16px;background:rgba(228,163,74,.055);
+}
+.participant-app #participant-finance-panel .participant-finance-contact > div {flex:1 1 190px;min-width:0;}
+.participant-app #participant-finance-panel .participant-finance-contact strong {
+  font-family:var(--font-display);font-size:15px;line-height:1.5;
+}
+.participant-app #participant-finance-panel .participant-finance-contact p {
+  margin:5px 0 0;font-size:12px;line-height:1.6;color:var(--color-secondary);
+}
+.participant-app #participant-finance-panel .participant-finance-contact .btn {
+  flex:0 1 auto;min-height:44px;text-align:center;
+}
+.participant-app #participant-finance-panel .participant-finance-history {
+  grid-template-columns:minmax(0,1fr);gap:8px;
+}
+.participant-app #participant-finance-panel .participant-finance-history h3 {margin:16px 0 4px;}
+.participant-app #participant-offer-dialog .participant-offer-final-notice {
+  margin:13px 0;color:var(--color-text);font-size:13px;line-height:1.6;
+}
+.participant-app #participant-offer-dialog .participant-offer-final-contact {min-height:44px;}
+@media(max-width:650px) {
+  .participant-app #participant-finance-panel .participant-finance-contact .btn {width:100%;flex:1 1 100%;}
+  /* Telegram iOS: reserve one dock clearance, without stacking an extra viewport-height footer. */
+  .participant-app #participant-home {min-height:0;padding-bottom:calc(78px + max(var(--tg-safe-bottom,0px),env(safe-area-inset-bottom,0px)));}
+  .participant-app #participant-home > :last-child {margin-bottom:0;}
+}

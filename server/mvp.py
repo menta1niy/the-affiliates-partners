@@ -26,7 +26,7 @@ MAX_LOGO_OUTPUT = 250_000
 LEAD_STAGE_LABELS = {
     "application_sent": "Отправил заявку",
     "meeting_scheduled": "Назначена встреча",
-    "product_received": "Продукт получен",
+    "product_received": "Карта / продукт получен",
     "account_opened": "Счёт открыт",
     "loan_issued": "Займ получен",
 }
@@ -38,7 +38,7 @@ def default_lead_stages(category):
     if "мфо" in kind or "микрозайм" in kind or "микрокредит" in kind:
         return ["application_sent", "loan_issued"]
     if "бизнес" in kind or "рко" in kind or "расчетн" in kind:
-        return list(DEFAULT_LEAD_STAGES)
+        return ["application_sent", "meeting_scheduled", "account_opened"]
     if "карт" in kind:
         return list(DEFAULT_LEAD_STAGES)
     return ["application_sent", "product_received"]
@@ -288,7 +288,10 @@ def assignment(actor, owner_id, data):
 
 
 def start_offer(actor, owner_id, data):
-    """An active lead can start any published non-MFO offer without approval."""
+    """Start a published offer; retain the separate MFO manager-access gate.
+
+    All final outcomes require an administrator's confirmation in private chat.
+    """
     offer_id = data.get("offer_id")
     if not isinstance(offer_id, str) or not OFFER_ID.fullmatch(offer_id):
         raise db.Problem(400, "Некорректный оффер")
@@ -298,26 +301,29 @@ def start_offer(actor, owner_id, data):
         user = db.get_user(conn, actor)
         if not user or user["status"] != "active" or user["role"] not in ("lead", "referrer"):
             raise db.Problem(403, "Для работы с офферами требуется активный участник")
-        offer = conn.execute("SELECT category FROM manual_offers WHERE id=? AND active=1 AND deleted_at=0",
+        offer = conn.execute("SELECT id,category,lead_stages FROM manual_offers WHERE id=? AND active=1 AND deleted_at=0",
                              (offer_id,)).fetchone()
         if not offer:
             raise db.Problem(404, "Оффер недоступен")
-        from server.offer_workflow import is_mfo
-        if is_mfo(offer["category"]):
-            raise db.Problem(409, "Для МФО сохраняется запрос менеджеру")
+        from server.offer_workflow import is_mfo, mfo_approved
+        if is_mfo(offer["category"]) and not mfo_approved(conn, actor, offer_id):
+            raise db.Problem(409, "Для МФО сначала требуется согласование менеджера")
         now = int(time.time())
+        only_final = len(json.loads(offer["lead_stages"])) == 1
         conn.execute("INSERT INTO manual_assignments(telegram_id,offer_id,stage,note,updated_at) "
-                     "VALUES(?,?,'in_progress','',?) ON CONFLICT(telegram_id,offer_id) DO NOTHING",
-                     (actor, offer_id, now))
+                     "VALUES(?,?,?,'',?) ON CONFLICT(telegram_id,offer_id) DO NOTHING",
+                     (actor, offer_id, "submitted" if only_final else "in_progress", now))
         row = conn.execute("SELECT stage FROM manual_assignments WHERE telegram_id=? AND offer_id=?",
                            (actor, offer_id)).fetchone()
         if row["stage"] == "assigned":
-            conn.execute("UPDATE manual_assignments SET stage='in_progress',updated_at=? "
-                         "WHERE telegram_id=? AND offer_id=?", (now, actor, offer_id))
-            stage = "in_progress"
+            conn.execute("UPDATE manual_assignments SET stage=?,updated_at=? "
+                         "WHERE telegram_id=? AND offer_id=?",
+                         ("submitted" if only_final else "in_progress", now, actor, offer_id))
+            stage = "submitted" if only_final else "in_progress"
         else:
             stage = row["stage"]
-        return {"offer_id": offer_id, "stage": stage, "started": stage == "in_progress"}
+        return {"offer_id": offer_id, "stage": stage,
+                "started": stage in ("in_progress", "submitted")}
 
 
 def assignment_candidates(actor, owner_id, data):
@@ -462,29 +468,33 @@ def overview(user_id, owner_id, *, for_admin=None):
                 offer["is_assigned"] = bool(row["is_assigned"])
                 offer["can_apply"] = True
                 offer["unavailable_reason"] = ""
-                is_mfo = offer_workflow.is_mfo(row["category"])
-                offer["requires_request"] = is_mfo
-                approved = offer_workflow.mfo_approved(conn, user_id, row["id"]) if is_mfo else False
-                offer["mfo_approved"] = approved
+                # Preserve the MFO pre-approval policy; final approval for ALL
+                # categories is independent and only done by an operator.
+                mfo = offer_workflow.is_mfo(row["category"])
+                approved_mfo = offer_workflow.mfo_approved(conn, user_id, row["id"]) if mfo else False
+                offer["requires_request"] = mfo
+                offer["mfo_approved"] = approved_mfo
+                if mfo and not approved_mfo:
+                    offer["unavailable_reason"] = "mfo_request"
+                    offer["can_apply"] = False
+                    offer["referral_url"] = ""
                 latest = conn.execute("SELECT id,kind,lead_stage,review_status,review_note,created_at FROM manual_offer_events "
                                       "WHERE telegram_id=? AND offer_id=? ORDER BY created_at DESC,id DESC LIMIT 1",
                                       (user_id, row["id"])).fetchone()
                 offer["latest_event"] = dict(latest) if latest else None
-                if not is_mfo:
-                    confirmed = {item["lead_stage"] for item in conn.execute(
-                        "SELECT lead_stage FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
-                        "AND kind='stage' AND review_status='approved'",
-                        (user_id, row["id"])).fetchall()}
-                    offer["next_stage"] = next(
-                        (code for code in offer["lead_stages"] if code not in confirmed), None)
-                else:
-                    offer["next_stage"] = None
-                if is_mfo and not approved:
-                    offer["unavailable_reason"] = "mfo_request"
-                    offer["can_apply"] = False
-                if not offer["can_apply"]:
-                    # Hiding a link in HTML alone is not a permission boundary.
-                    offer["referral_url"] = ""
+                confirmed = {item["lead_stage"] for item in conn.execute(
+                    "SELECT lead_stage FROM manual_offer_events WHERE telegram_id=? AND offer_id=? "
+                    "AND kind='stage' AND review_status IN ('approved','reported')",
+                    (user_id, row["id"])).fetchall()}
+                # Last configured milestone is NEVER self-reported: the lead
+                # discusses it with the administrator, who sets completed.
+                intermediate = offer["lead_stages"][:-1]
+                offer["next_stage"] = (None if row["stage"] in ("completed", "rejected") else
+                    next((code for code in intermediate if code not in confirmed), None))
+                offer["final_stage"] = offer["lead_stages"][-1]
+                offer["final_stage_label"] = LEAD_STAGE_LABELS[offer["final_stage"]]
+                offer["awaiting_admin_confirmation"] = (bool(row["is_assigned"])
+                    and row["stage"] == "submitted" and offer["next_stage"] is None)
             offers.append(offer)
         return {"offers": offers, "statistics": {"total": len(offers),
                 "completed": sum(row["stage"] == "completed" for row in offers),

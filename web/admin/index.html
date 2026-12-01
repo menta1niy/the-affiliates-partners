@@ -151,7 +151,7 @@
           <div class="admin-section-title">
             <div><div class="section-kicker">МАССОВЫЕ ОПЕРАЦИИ</div><h2>Подбор офферов<span>.</span></h2></div>
           </div>
-          <p class="admin-workspace-description">Назначайте офферы вручную. Уже назначенные предложения сохраняют свои статусы и комментарии.</p>
+          <p class="admin-workspace-description">Выберите участников и предложения, проверьте список перед назначением. Текущие этапы и история существующих назначений сохраняются.</p>
           <div class="admin-assignment-modes" role="group" aria-label="Способ назначения">
             <button type="button" class="btn ghost" data-assign-mode="offer_to_leads" aria-pressed="true">Оффер → лидам</button>
             <button type="button" class="btn ghost" data-assign-mode="lead_to_offers" aria-pressed="false">Лиду → офферы</button>
@@ -231,7 +231,7 @@
         </section>
         <section data-panel="offer_reviews" class="panel admin-work-panel" hidden>
           <div class="admin-section-title"><div><div class="section-kicker">ОТЧЁТЫ И МФО</div><h2>На проверке<span>.</span></h2></div></div>
-          <p class="admin-workspace-description">Заявки от участников и запросы МФО. Подтверждение здесь не означает получение банковского вознаграждения.</p>
+          <p class="admin-workspace-description">Единая очередь решений по отчётам участников и запросам МФО. Финальный этап проверяется администратором после личного обсуждения; решение по этапу само по себе не начисляет деньги.</p>
           <div class="admin-assignment-filter-row">
             <label for="admin-offer-event-filter">Состояние
               <select id="admin-offer-event-filter"><option value="pending">Ожидают</option><option value="approved">Подтверждены</option><option value="rejected">Отклонены</option><option value="all">Все</option></select>
@@ -242,7 +242,7 @@
         </section>
         <section data-panel="finance" class="panel admin-work-panel" hidden>
           <div class="admin-section-title"><div><div class="section-kicker">ФИНАНСЫ / КОНТРОЛЬ</div><h2>Заявки на выплаты<span>.</span></h2></div></div>
-          <p class="admin-workspace-description">Подтверждение заявки резервирует деньги. Статус «Выплачена» ставится только после фактического платежа с уникальным номером операции.</p>
+          <p class="admin-workspace-description">Выплаты согласовываются лично с участником. Реквизиты перевода не собираются в панели. После фактического платежа отметьте его уникальным номером операции; сервер должен списать сумму из резерва единожды.</p>
           <div class="admin-assignment-filter-row">
             <label for="admin-finance-filter">Статус
               <select id="admin-finance-filter">

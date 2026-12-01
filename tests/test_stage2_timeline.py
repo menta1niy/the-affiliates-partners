@@ -6,17 +6,20 @@ import unittest
 from unittest.mock import patch
 
 from server import db
-from tests.test_registration import HttpHarness, OWNER, ALICE, BOB
-from tests.test_profile_stage6 import TEST_FERNET_KEY
+from tests import test_registration as registration
+from tests import test_profile_stage6 as profile_tests
+
+OWNER, ALICE, BOB = registration.OWNER, registration.ALICE, registration.BOB
+TEST_FERNET_KEY = profile_tests.TEST_FERNET_KEY
 
 
 class Stage2TimelineTests(unittest.TestCase):
-    stop_server = HttpHarness.stop_server
-    post = HttpHarness.post
-    as_user = HttpHarness.as_user
+    stop_server = registration.HttpHarness.stop_server
+    post = registration.HttpHarness.post
+    as_user = registration.HttpHarness.as_user
 
     def setUp(self):
-        HttpHarness.setUp(self)
+        registration.HttpHarness.setUp(self)
         env=patch.dict(os.environ, {"PARTNERS_PROFILE_ENCRYPTION_KEY":TEST_FERNET_KEY})
         env.start()
         self.addCleanup(env.stop)
@@ -32,7 +35,7 @@ class Stage2TimelineTests(unittest.TestCase):
         status,payload=self.as_user(
             "/api/admin/mvp/offer",OWNER,name="Тест два этапа",category="Дебетовая карта",
             target_action="Открыть",payout_rub=1230,hold_days=9,
-            lead_stages=["application_sent","meeting_scheduled"])
+            lead_stages=["application_sent","meeting_scheduled","product_received"])
         self.assertEqual(status,200,payload)
         offer=payload["offer_id"]
         self.assertEqual(self.as_user("/api/mvp/start",ALICE,offer_id=offer)[0],200)
@@ -42,7 +45,7 @@ class Stage2TimelineTests(unittest.TestCase):
         status,submitted=self.as_user("/api/mvp/submit",ALICE,**first)
         self.assertEqual(status,200,submitted)
         event_id=submitted["event"]["id"]
-        self.assertEqual(self.as_user("/api/mvp/overview",ALICE)[1]["offers"][0]["stage"],"submitted")
+        self.assertEqual(self.as_user("/api/mvp/overview",ALICE)[1]["offers"][0]["stage"],"in_progress")
         self.assertEqual(self.as_user("/api/mvp/evidence",BOB,event_id=event_id)[0],404)
         self.assertEqual(self.as_user("/api/mvp/evidence",OWNER,event_id=event_id)[0],403)
         status,own_file=self.as_user("/api/mvp/evidence",ALICE,event_id=event_id)
@@ -53,14 +56,15 @@ class Stage2TimelineTests(unittest.TestCase):
         self.assertEqual(status,200,detail)
         self.assertEqual(detail["offer_events"][0]["file_name"],"stage-one.pdf")
         self.assertTrue(detail["offer_events"][0]["has_screenshot"])
-        self.assertEqual(detail["manual"]["offers"][0]["stage"],"submitted")
+        self.assertEqual(detail["manual"]["offers"][0]["stage"],"in_progress")
+        self.assertEqual(submitted["event"]["review_status"],"reported")
         self.assertEqual(self.as_user(
-            "/api/admin/mvp/review-event",OWNER,event_id=event_id,decision="approve")[0],200)
+            "/api/admin/mvp/review-event",OWNER,event_id=event_id,decision="approve")[0],409)
         status,events=self.as_user("/api/mvp/my-events",ALICE,offer_id=offer)
         self.assertEqual(status,200,events)
         self.assertEqual(len(events["events"]),1)
-        self.assertEqual(events["events"][0]["review_status"],"approved")
-        self.assertIsNotNone(events["events"][0]["reviewed_at"])
+        self.assertEqual(events["events"][0]["review_status"],"reported")
+        self.assertIsNone(events["events"][0]["reviewed_at"])
         self.assertEqual(events["events"][0]["offer_name"],"Тест два этапа")
         overview=self.as_user("/api/mvp/overview",ALICE)[1]
         self.assertEqual(overview["offers"][0]["stage"],"in_progress")
@@ -71,11 +75,13 @@ class Stage2TimelineTests(unittest.TestCase):
             file={"name":"proof.txt","data":base64.b64encode(b"second step").decode()})
         self.assertEqual(status,200,next_event)
         self.assertEqual(self.as_user("/api/mvp/overview",ALICE)[1]["offers"][0]["stage"],"submitted")
-        self.assertEqual(self.as_user(
-            "/api/admin/mvp/review-event",OWNER,event_id=next_event["event"]["id"],
-            decision="approve")[0],200)
+        self.assertEqual(next_event["event"]["review_status"],"reported")
+        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,kind="stage",offer_id=offer,
+            lead_stage="product_received")[0],403)
+        self.assertEqual(self.as_user("/api/admin/mvp/assignment",OWNER,
+            user_id=ALICE,offer_id=offer,stage="completed")[0],200)
         final=self.as_user("/api/mvp/overview",ALICE)[1]["offers"][0]
-        self.assertEqual(final["stage"],"submitted")
+        self.assertEqual(final["stage"],"completed")
         self.assertIsNone(final["next_stage"])
         self.assertEqual(self.as_user("/api/mvp/my-events",BOB,offer_id=offer)[1]["events"],[])
 

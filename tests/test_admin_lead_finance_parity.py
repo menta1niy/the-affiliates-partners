@@ -48,7 +48,15 @@ class AdminLeadFinanceParity(unittest.TestCase):
         credited = parity()
         self.assertEqual(credited['statistics']['potential']['hold_rub'], 0)
         self.assertEqual(credited['finance']['accrual_by_offer'][hold], 700)
-        withdrawal = self.as_user('/api/finance/withdraw', ALICE, amount_rub=400,payout_phone="+79000000000",payout_bank="Test Bank")[1]['withdrawal']['id']
+        # A historical pending withdrawal still reserves available funds. New
+        # in-app withdrawal requests are retired; current payments use /pay.
+        self.assertEqual(self.as_user('/api/finance/withdraw', ALICE,
+            amount_rub=400, payout_phone='+79000000000', payout_bank='Test Bank')[0], 410)
+        withdrawal = 'wd_' + '1' * 24
+        with db.transaction() as conn:
+            conn.execute('INSERT INTO finance_withdrawals(id,telegram_id,amount_rub,status,'
+                         'created_at,updated_at,payout_details_encrypted) '
+                         "VALUES(?,?,400,'pending',123,123,'')", (withdrawal, ALICE))
         reserved = parity()
         self.assertEqual(reserved['finance']['balances']['reserved_rub'], 400)
         self.assertEqual(reserved['finance']['balances']['paid_rub'], 0)

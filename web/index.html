@@ -274,7 +274,7 @@
           <div id="offers" aria-live="polite"><p class="muted">Загружаем доступные офферы…</p></div>
         </section>
         <section class="panel participant-legacy-section"><div class="section-kicker">ВАШИ ДЕЙСТВИЯ</div><h2>История отчётов</h2><div id="task-history" aria-live="polite"><p class="muted">Загружаем историю…</p></div></section>
-        <section class="panel participant-legacy-section"><div class="section-kicker">ПОДТВЕРЖДЕНИЯ CRM</div><h2>Статусы заявок и выплаты</h2><p>Здесь отображаются только подтверждённые CRM сведения. Отчёт участника сам по себе не означает выполнение банковского условия или начисление.</p><div id="crm-state" aria-live="polite"><p class="muted">Загружаем статусы CRM…</p></div></section>
+        <section class="panel participant-legacy-section"><div class="section-kicker">ПОДТВЕРЖДЕНИЯ CRM</div><h2>Статусы заявок CRM</h2><p>Это внешние статусы CRM, а не баланс. Отметка «оплачено» в CRM сама по себе не означает перевод или списание в финансовом реестре. Фактические выплаты учитываются в профиле, в разделе «Мои финансы».</p><div id="crm-state" aria-live="polite"><p class="muted">Загружаем статусы CRM…</p></div></section>
         </div>
         <div id="participant-statistics-view" class="participant-view" hidden>
           <header class="participant-screen-intro" aria-labelledby="statistics-screen-title">
@@ -288,22 +288,16 @@
             <p>Расчёт по опубликованным и назначенным предложениям. Это ориентир, а не начисленные средства.</p>
             <div class="participant-statistics-grid">
               <article><span>ЕЩЁ НЕ НАЧАТО / ДО</span><strong id="statistics-not-started">—</strong></article>
-              <article><span>В РАБОТЕ И НА ПРОВЕРКЕ</span><strong id="statistics-in-work">—</strong></article>
+              <article><span>В РАБОТЕ И ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ</span><strong id="statistics-in-work">—</strong></article>
               <article><span>ЗАВЕРШЕНО ВРУЧНУЮ / ОЖИДАЕТ НАЧИСЛЕНИЯ</span><strong id="statistics-hold">—</strong></article>
             </div>
             <p>Статус «Завершено» сам по себе не подтверждает начисление.</p>
           </section>
           <section class="panel participant-statistics-panel" aria-labelledby="statistics-verified-title">
-            <div class="section-kicker">ПОДТВЕРЖДЁННЫЕ ФИНАНСЫ</div>
-            <h2 id="statistics-verified-title">Подтверждённые средства</h2>
-            <div class="participant-statistics-grid">
-              <article class="stat-emphasis"><span>ДОСТУПНО К ЗАПРОСУ</span><strong id="statistics-available">—</strong></article>
-              <article><span>НА ЗАПРОСАХ / ЗАРЕЗЕРВИРОВАНО</span><strong id="statistics-reserved">—</strong></article>
-              <article><span>УЖЕ ВЫПЛАЧЕНО</span><strong id="statistics-paid">—</strong></article>
-              <article><span>НАЧИСЛЕНО ЗА ВСЁ ВРЕМЯ</span><strong id="statistics-accrued">—</strong></article>
-            </div>
-            <p>Только суммы из финансового реестра, включая подтверждённые реферальные начисления.</p>
-            <a class="btn primary" id="activity-finance-cta" href="#profile" data-go-view="profile" data-focus-payout>К выплатам в профиле →</a>
+            <div class="section-kicker">ФИНАНСОВЫЙ РЕЕСТР</div>
+            <h2 id="statistics-verified-title">Мои финансы</h2>
+            <p>Подтверждённые начисления, доступный остаток и история выплат находятся в профиле.</p>
+            <a class="btn ghost" id="activity-finance-cta" href="#profile" data-go-view="profile" data-focus-payout>Посмотреть баланс и выплаты →</a>
           </section>
           <section class="panel participant-statistics-panel" aria-labelledby="statistics-stages-title">
             <div class="section-kicker">МОЙ ПРОГРЕСС</div>
@@ -356,57 +350,26 @@
             </div>
           </details>
         </section>
-        <section id="participant-profile-support" class="panel participant-profile-support" aria-labelledby="participant-profile-support-heading">
-          <div class="section-kicker">СВЯЗЬ С КОМАНДОЙ</div>
-          <h2 id="participant-profile-support-heading">Поддержка The Affiliates</h2>
-          <p>Вопросы по офферам, этапам и выплатам.</p>
-          <a class="btn ghost" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="12.5" width="4" height="7" rx="2"/><rect x="17.5" y="12.5" width="4" height="7" rx="2"/><path d="M20 19.5c0 2-4 3-8 3"/></svg>
-            Написать в поддержку ↗
-          </a>
-        </section>
-        <section id="participant-finance-entry" class="panel participant-finance-entry" hidden aria-labelledby="participant-finance-entry-title">
-          <div class="section-kicker">ВЫПЛАТЫ / THE AFFILIATES</div>
-          <h2 id="participant-finance-entry-title">Запросить выплату</h2>
-          <p>Проверьте доступный баланс и создайте заявку ниже. Её номер потребуется администратору.</p>
-          <a class="btn ghost" href="#participant-finance-panel" data-scroll-target="participant-finance-panel">Перейти к запросу выплаты ↓</a>
-          <a class="participant-finance-entry-support" href="https://t.me/AffiliatesAdmin" data-support-link target="_blank" rel="noopener noreferrer">Связаться с администратором ↗</a>
-        </section>
+        <section id="participant-finance-entry" hidden aria-hidden="true"></section>
         <section id="participant-finance-panel" class="panel participant-finance-panel" hidden aria-labelledby="participant-finance-heading">
           <div class="section-kicker">БАЛАНС / УЧЁТ</div>
           <h2 id="participant-finance-heading" tabindex="-1">Мои финансы<span class="heading-period">.</span></h2>
           <p class="participant-profile-explain">Баланс включает только подтверждённые начисления, а не ставки офферов или отправленные отчёты.</p>
           <div class="participant-finance-stats">
-            <div><span>ДОСТУПНО</span><strong id="finance-available">—</strong></div>
-            <div><span>ЗАРЕЗЕРВИРОВАНО</span><strong id="finance-reserved">—</strong></div>
+            <div><span>ДОСТУПНО К ВЫПЛАТЕ</span><strong id="finance-available">—</strong></div>
+            <div><span>НА ОБРАБОТКЕ</span><strong id="finance-reserved">—</strong></div>
             <div><span>ВЫПЛАЧЕНО</span><strong id="finance-paid">—</strong></div>
-            <div><span>НАЧИСЛЕНО ВСЕГО</span><strong id="finance-accrued">—</strong></div>
+            <div><span>НАЧИСЛЕНО ЗА ВСЁ ВРЕМЯ</span><strong id="finance-accrued">—</strong></div>
           </div>
           <p id="finance-load-status" class="participant-finance-load-status" role="status" aria-live="polite" hidden></p>
-          <button id="finance-request-open" type="button" class="btn primary" aria-controls="participant-finance-request" aria-expanded="false" disabled>Вывести средства</button>
-          <form id="participant-finance-request" class="participant-finance-request" hidden>
-            <label for="finance-request-amount">Сумма запроса в рублях
-              <input type="number" inputmode="numeric" min="1" max="10000000" step="1" id="finance-request-amount" required>
-            </label>
-            <label for="finance-payout-phone">Телефон для перевода по СБП
-              <input type="tel" id="finance-payout-phone" autocomplete="tel" placeholder="+7 900 000-00-00" maxlength="30" required>
-            </label>
-            <label for="finance-payout-bank">Банк получателя
-              <input type="text" id="finance-payout-bank" maxlength="80" placeholder="Название банка" required>
-            </label>
-            <p class="participant-profile-explain">Укажите свой номер и банк. Проверьте реквизиты перед отправкой. Не передавайте коды из SMS, пароли или CVV.</p>
-            <button id="finance-request-submit" type="submit" class="btn primary" disabled>Запросить выплату</button>
-            <p id="finance-request-feedback" role="status"></p>
-          </form>
-          <div id="finance-request-success" class="participant-finance-request" role="status" hidden>
-            <strong id="finance-request-number"></strong>
-            <p>Заявка сохранена. Сообщите её номер администратору для обработки выплаты.</p>
-            <a id="finance-request-support" class="btn primary" href="https://t.me/AffiliatesAdmin" target="_blank" rel="noopener noreferrer">Связаться с администратором</a>
+          <div class="participant-finance-contact">
+            <div><strong>Получить выплату</strong><p>Напишите администратору. Сумму и способ перевода согласуйте лично в чате.</p></div>
+            <a id="finance-contact-admin" class="btn primary" href="https://t.me/AffiliatesAdmin" data-support-link data-request-draft="Здравствуйте! Хочу запросить выплату подтверждённого баланса The Affiliates." target="_blank" rel="noopener noreferrer">Написать администратору ↗</a>
           </div>
           <div class="participant-finance-history">
-            <h3>История выплат</h3>
+            <h3>Выплаты</h3>
             <div id="finance-withdrawals" aria-live="polite"></div>
-            <h3>Начисления</h3>
+            <h3>История начислений</h3>
             <div id="finance-accruals" aria-live="polite"></div>
           </div>
         </section>

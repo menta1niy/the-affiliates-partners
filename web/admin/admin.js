@@ -145,7 +145,7 @@
     if (className) el.className=className;
     return el;
   }
-  const reviewLabels={pending:"На рассмотрении",approved:"Подтверждено менеджером",rejected:"Отклонено менеджером"};
+  const reviewLabels={pending:"На рассмотрении",reported:"Отчёт получен",approved:"Подтверждено менеджером",rejected:"Отклонено менеджером"};
   const withdrawalLabels={pending:"На рассмотрении",confirmed:"Подтверждена, ожидает платежа",rejected:"Отклонена",paid:"Выплачена"};
   const crmPayoutLabels={confirmed:"Вознаграждение подтверждено CRM",paid:"Оплата отмечена в CRM",rejected:"Отклонено CRM"};
   function statusMark(source,code,label){
@@ -237,7 +237,7 @@
       if(key&&!offers.has(key))offers.set(key,{id:key,name:"Оффер из истории"});
     }
     const section=make("section",undefined,"panel admin-participant-offers");
-    section.append(make("span","ПРОГРЕСС ПО ОФФЕРАМ","section-kicker"),make("h3","Офферы участника"));
+    section.append(make("span","ИСТОРИЯ ЭТАПОВ","section-kicker"),make("h3","Офферы участника"));
     if(!offers.size){section.append(make("p","Назначенных офферов и событий пока нет.","muted"));return section;}
     const list=make("div",undefined,"admin-participant-offer-list");
     const detail=make("div",undefined,"admin-participant-offer-detail");
@@ -251,8 +251,8 @@
       if(offer.target_action)detail.append(make("p","Целевое действие: "+offer.target_action,"muted"));
       if(offer.stage)detail.append(statusMark("offer",offer.stage,manualStages[offer.stage]||"Неизвестная стадия"));
       const milestones=[];
-      const add=(at,label,description,renderAction)=>{
-        milestones.push({at:eventDate(at)?.getTime()||0,label,description,renderAction});
+      const add=(at,label,description)=>{
+        milestones.push({at:eventDate(at)?.getTime()||0,label,description});
       };
       if(offer.manual){
         add(offer.assigned_at||offer.created_at||offer.updated_at,"Оффер назначен","");
@@ -262,8 +262,8 @@
       for(const event of events.filter(row=>String(row.offer_id)===key)){
         const step=event.kind==="mfo_request"?"Запрос доступа к МФО":
           (leadStageOptions[event.lead_stage]||event.lead_stage||"Отчёт по этапу");
-        add(event.created_at,step+" · отправлено на проверку",
-          "Решение: "+(reviewLabels[event.review_status]||"Статус не указан"),event);
+        add(event.created_at,step+(event.review_status==="reported"?" · зафиксировано":" · отправлено на проверку"),
+          "Решение: "+(reviewLabels[event.review_status]||"Статус не указан"));
         if(event.reviewed_at&&event.review_status!=="pending")
           add(event.reviewed_at,"Решение менеджера: "+(reviewLabels[event.review_status]||event.review_status),
             event.review_note||"");
@@ -278,32 +278,6 @@
       if(!milestones.length)detail.append(make("p","История этапов пока отсутствует.","muted"));
       for(const point of milestones){
         const item=datedMilestone(point.label,point.at?point.at/1000:null,point.description);
-        if(point.renderAction){
-          const event=point.renderAction,actions=make("div",undefined,"admin-offer-event-actions");
-          if(event.proof_url&&/^https?:\/\//i.test(event.proof_url)){
-            const link=make("a","Открыть ссылку подтверждения","btn ghost");
-            link.href=event.proof_url;link.target="_blank";link.rel="noopener noreferrer";link.referrerPolicy="no-referrer";
-            actions.append(link);
-          }
-          if(event.has_screenshot)actions.append(action("Просмотреть файл"+(event.file_name?": "+event.file_name:""),
-            ()=>previewParticipantEvidence(event)));
-          if(event.review_status==="pending"){
-            const note=make("textarea");note.rows=2;note.maxLength=300;
-            note.placeholder="Комментарий к решению (при отклонении обязателен)";
-            note.setAttribute("aria-label","Комментарий для этапа "+point.label);
-            item.append(note);
-            actions.append(action("Подтвердить",async()=>{
-              if(!window.confirm("Подтвердить этап? Это не подтверждение банковского начисления."))return;
-              await api("/admin/mvp/review-event",{event_id:event.id,decision:"approve",note:note.value});
-              notice("Результат подтверждён");await refresh();
-            },"primary"),action("Отклонить",async()=>{
-              if(!note.value.trim())throw new Error("Укажите причину отклонения.");
-              await api("/admin/mvp/review-event",{event_id:event.id,decision:"reject",note:note.value});
-              notice("Результат отклонён");await refresh();
-            }));
-          }
-          if(actions.childElementCount)item.append(actions);
-        }
         timeline.append(item);
       }
       detail.append(timeline);
@@ -427,6 +401,38 @@
       ["Начислено","accrued_rub"],["Доступно к выводу","available_rub"],
       ["Зарезервировано под вывод","reserved_rub"],["Фактически выплачено","paid_rub"]]);
     section.append(make("p","Холд — потенциальная ставка завершённых офферов до финансового подтверждения. Резерв — уже начисленные деньги по заявкам на вывод. Выплачено учитывается только после отметки фактического платежа.","muted"));
+    const available=Number(verified.available_rub);
+    if(canOperate() && Number.isSafeInteger(available) && available>0){
+      const settlement=make("form",undefined,"admin-finance-credit-inline admin-finance-manual-settlement");
+      settlement.append(make("h4","Отметить выполненный перевод","admin-lead-finance-label"),
+        make("p","После личного согласования и реального перевода внесите сумму и уникальный ID операции. Сумма будет списана из доступного баланса один раз; зарезервированные выплаты учитываются отдельно.","muted"));
+      const amountLabel=make("label","Выплачено, ₽");
+      const amount=make("input");amount.type="number";amount.required=true;amount.step="1";
+      amount.min="1";amount.max=String(available);amount.inputMode="numeric";
+      amount.setAttribute("aria-label","Сумма выполненного перевода");amountLabel.append(amount);
+      const refLabel=make("label","Уникальный ID банковской операции");
+      const reference=make("input");reference.type="text";reference.required=true;reference.maxLength=120;
+      reference.placeholder="Номер или ID фактического перевода";
+      reference.setAttribute("aria-label","Идентификатор выполненного перевода");refLabel.append(reference);
+      const submit=make("button","Зафиксировать выплату","btn primary");submit.type="submit";
+      settlement.append(amountLabel,refLabel,submit);
+      settlement.addEventListener("submit",async event=>{
+        event.preventDefault();if(submit.disabled)return;
+        const value=Number(amount.value),paymentReference=reference.value.trim();
+        if(!Number.isSafeInteger(value)||value<1||value>available){error("Сумма превышает доступный баланс или указана некорректно.");return;}
+        if(!/^[A-Za-z0-9][A-Za-z0-9._:/-]{3,119}$/.test(paymentReference)){
+          error("Укажите уникальный ID операции: 4–120 символов, латиница, цифры и . _ : / -.");return;
+        }
+        if(!window.confirm("Перевод "+number(value)+" ₽ участнику действительно выполнен? Эта отметка уменьшит доступный баланс."))return;
+        submit.disabled=true;
+        try{
+          const result=await api("/admin/finance/pay",{user_id:Number(data.user.id),amount_rub:value,payment_reference:paymentReference});
+          notice(result.changed===false?"Операция уже была учтена. Повторного списания нет.":"Фактическая выплата учтена в финансовом реестре.");
+          await openParticipant(data.user);
+        }catch(e){error(e.message);}finally{submit.disabled=false;}
+      });
+      section.append(settlement);
+    }
     const withdrawals=data.finance.withdrawals||[];
     section.append(make("h4","Заявки на вывод","admin-lead-finance-label"));
     if(!withdrawals.length)section.append(make("p","Заявок на вывод пока нет.","muted"));
@@ -504,7 +510,9 @@
           const note=make("input");note.placeholder="Комментарий для участника";note.maxLength=300;note.value=offer.note||"";
           note.setAttribute("aria-label","Комментарий к офферу "+offer.name);
           const buttons=make("div",undefined,"admin-assignment-actions");
-          buttons.append(action("Сохранить статус",async()=>{
+          buttons.append(action("Сохранить этап",async()=>{
+            if(select.value==="completed" && offer.stage!=="completed" &&
+               !window.confirm("Финальное выполнение оффера подтверждено после личного обсуждения с участником? Само завершение не начисляет деньги."))return;
             await api("/admin/mvp/assignment",{user_id:id,offer_id:offer.id,stage:select.value,note:note.value});
             notice("Статус обновлён");await openParticipant(person);
           },"primary"),action("Убрать оффер",async()=>{
@@ -1459,17 +1467,10 @@
         card.append(make("span",payout.display_id+" · "+payout.id.replace(/^wd_/i,"WD-").toUpperCase(),"section-kicker"));
         card.append(make("h3",number(payout.amount_rub)+" ₽"));
         card.append(statusMark("withdrawal",payout.status,withdrawalLabels[payout.status]||"Неизвестный статус"));
+        if(Number.isSafeInteger(Number(payout.user_id)))card.append(action("Открыть баланс участника",()=>openParticipant({id:payout.user_id})));
         if(payout.review_note)card.append(make("p","Комментарий: "+payout.review_note,"muted"));
         if(payout.status==="pending"||payout.status==="confirmed"){
-          if(canManageOffers()){
-            if(payout.has_payout_details){
-              const details=make('p','Реквизиты скрыты','muted');
-              card.append(details,action('Показать реквизиты СБП',async()=>{
-                const result=await api('/admin/finance/payout-details',{withdrawal_id:payout.id});
-                details.textContent='Телефон: '+result.details.phone+' · Банк: '+result.details.bank;
-              }));
-            }else card.append(make('p','Реквизиты не указаны. Свяжитесь с участником перед переводом.','muted'));
-          }
+          card.append(make("p","Свяжитесь с участником лично, согласуйте перевод и проверьте его выполнение вне платформы. Реквизиты здесь не запрашиваются.","muted"));
           const note=make("textarea");note.maxLength=300;note.rows=2;
           note.placeholder="Причина отказа или комментарий";
           note.setAttribute("aria-label","Комментарий заявки "+payout.display_id);
@@ -1481,12 +1482,12 @@
               await api("/admin/finance/decision",{withdrawal_id:payout.id,decision:"confirm",note:note.value});
               notice("Заявка подтверждена");await loadFinanceQueue();
             },"primary"));
-            if(payout.status==="confirmed")actions.append(action("Выплачена",async()=>{
+            if(payout.status==="confirmed")actions.append(action("Отметить фактическую выплату",async()=>{
               const payment=window.prompt("Уникальный ID реально отправленного платежа:");
               if(payment===null)return;
               if(!/^[A-Za-z0-9][A-Za-z0-9._:/-]{3,119}$/.test(payment.trim()))
                 throw new Error("Нужен уникальный номер операции (4–120 символов).");
-              if(!window.confirm("Отметить как фактически выплаченную сумму "+number(payout.amount_rub)+" ₽?"))return;
+              if(!window.confirm("Платёж "+number(payout.amount_rub)+" ₽ действительно отправлен? Сервер должен учесть его один раз и уменьшить резерв без повторного начисления."))return;
               await api("/admin/finance/decision",{withdrawal_id:payout.id,decision:"paid",
                 payment_reference:payment.trim(),note:note.value});
               notice("Фактический платёж учтён");await loadFinanceQueue();
@@ -1523,6 +1524,7 @@
         const summary=make("p",event.kind==="mfo_request"?"Запросить оффер":
           leadStageOptions[event.lead_stage]||event.lead_stage);
         card.append(summary);
+        if(event.review_status==="reported")card.append(make("p","Промежуточный этап записан автоматически. Финальное подтверждение выполняется в карточке участника после обсуждения.","muted"));
         card.append(statusMark("review",event.review_status,
           reviewLabels[event.review_status]||"Неизвестное решение"));
         if(event.proof_url){

@@ -46,36 +46,29 @@
     }
   }
   let financeRequestId=0;
-  let financeAvailableRub=null;
   let statisticsRequestId=0;
   const money = value => Number.isSafeInteger(Number(value))
     ? new Intl.NumberFormat("ru-RU").format(Number(value))+" ₽" : "—";
   async function loadStatistics(){
     const id=++statisticsRequestId;
-    const fields=["statistics-not-started","statistics-in-work","statistics-hold",
-      "statistics-available","statistics-reserved","statistics-paid","statistics-accrued"];
+    const fields=["statistics-not-started","statistics-in-work","statistics-hold"];
     for(const field of fields)text(field,"…");
     text("statistics-feedback","Обновляем статистику…");
     try{
       const result=await api("/statistics/overview");
       if(id!==statisticsRequestId)return;
       const potential=result.potential||{};
-      const verified=result.verified||{};
       const mapping={
         "statistics-not-started":potential.not_started_rub,
         "statistics-in-work":potential.in_work_rub,
-        "statistics-hold":potential.hold_rub,
-        "statistics-available":verified.available_rub,
-        "statistics-reserved":verified.reserved_rub,
-        "statistics-paid":verified.paid_rub,
-        "statistics-accrued":verified.accrued_rub
+        "statistics-hold":potential.hold_rub
       };
       for(const [field,value] of Object.entries(mapping))text(field,
         Number.isSafeInteger(value)&&value>=0?money(value):"—");
       const counts=$("statistics-counts");counts.replaceChildren();
       const stages=result.stages||{};
       for(const [label,key] of [["Не начато","assigned"],["В работе","in_progress"],
-        ["На проверке","submitted"],["Завершено","completed"],["Отклонено","rejected"]]){
+        ["Ожидает подтверждения","submitted"],["Завершено","completed"],["Отклонено","rejected"]]){
         const item=document.createElement("div");
         const caption=document.createElement("span");caption.textContent=label;
         const value=document.createElement("strong");
@@ -94,10 +87,6 @@
     const id=++financeRequestId;
     const fields=["finance-available","finance-reserved","finance-paid","finance-accrued"];
     for(const field of fields)text(field,"Загрузка…");
-    financeAvailableRub=null;
-    $("finance-request-submit").disabled=true;
-    $("finance-request-open").disabled=true;
-    $("finance-request-amount").removeAttribute("max");
     text("finance-load-status","Проверяем подтверждённый баланс…");
     show("finance-load-status",true);
     const renderRows=(target,items,kind)=>{
@@ -109,18 +98,13 @@
         const title=document.createElement("strong");
         title.textContent=money(entry.amount_rub);
         const detail=document.createElement("small");detail.textContent=kind==="withdrawals"
-          ?("Заявка № "+entry.id.replace(/^wd_/i,"WD-").toUpperCase()+(entry.review_note?" · "+entry.review_note:""))
-          :"Основание: "+entry.source_reference;
+          ?("Операция № "+String(entry.id||"—").replace(/^wd_/i,"WD-").toUpperCase()+(entry.review_note?" · "+entry.review_note:""))
+          :"Основание: "+String(entry.source_reference||"—");
         item.append(title,
           kind==="withdrawals"
             ?statusMark("withdrawal",entry.status,withdrawalLabels[entry.status]||"Неизвестный статус")
             :statusMark("ledger","accrued","Подтверждённое начисление"),
           detail);
-        if(kind==="withdrawals"&&["pending","confirmed"].includes(entry.status)){
-          const link=document.createElement("a");link.className="btn ghost";
-          link.href="https://t.me/AffiliatesAdmin";link.target="_blank";link.rel="noopener noreferrer";
-          link.textContent="Связаться с администратором";item.append(link);
-        }
         root.append(item);
       }
     };
@@ -134,12 +118,7 @@
       text("finance-reserved",money(data.balances.reserved_rub));
       text("finance-paid",money(data.balances.paid_rub));
       text("finance-accrued",money(data.balances.accrued_rub));
-      financeAvailableRub=data.balances.available_rub;
-      $("finance-request-amount").max=String(Math.min(10000000,financeAvailableRub));
-      $("finance-request-submit").disabled=financeAvailableRub<1;
-      $("finance-request-open").disabled=financeAvailableRub<1;
       show("finance-load-status",false);
-      text("finance-request-feedback",financeAvailableRub<1?"Запрос станет доступен после подтверждённого начисления.":"");
       renderRows("finance-withdrawals",data.withdrawals,"withdrawals");
       renderRows("finance-accruals",data.accruals,"accruals");
       const ref=data.referral;
@@ -160,12 +139,9 @@
       }
     }catch(err){
       if(id!==financeRequestId)return;
-      financeAvailableRub=null;
-      $("finance-request-submit").disabled=true;
       text("finance-available","—");text("finance-reserved","—");text("finance-paid","—");text("finance-accrued","—");
       text("finance-load-status","Баланс временно недоступен. Обновите страницу и повторите попытку.");
       show("finance-load-status",true);
-      text("finance-request-feedback","Запрос выплаты недоступен до загрузки подтверждённого баланса.");
     }
   }
   const gateReasons={
@@ -216,8 +192,7 @@
     requestAnimationFrame(()=>{
       if(participantView!=="profile" || panel.hidden)return;
       panel.scrollIntoView({behavior:"smooth",block:"start"});
-      const request=$("finance-request-open");
-      (request.disabled?$("participant-finance-heading"):request).focus({preventScroll:true});
+      $("participant-finance-heading").focus({preventScroll:true});
     });
   }
   function setParticipantTabsEnabled(enabled) {
@@ -502,13 +477,13 @@
     available:{label:"Доступен",symbol:"○",next:"Изучите условия и возьмите оффер в работу, чтобы начать выполнение."},
     assigned:{label:"Не начато",symbol:"○",next:"Изучите условия оффера и инструкцию перед выполнением действия."},
     in_progress:{label:"В работе",symbol:"◷",next:"Продолжайте выполнять условия оффера. Если возник вопрос, уточните его у администратора."},
-    submitted:{label:"На проверке",symbol:"↻",next:"Ожидайте проверки администратором. Это не подтверждение результата банком."},
+    submitted:{label:"Ожидает подтверждения",symbol:"↻",next:"Промежуточные этапы отмечены. Напишите администратору для подтверждения результата."},
     completed:{label:"Завершено",symbol:"✓",next:"Администратор отметил задание завершённым. Это не подтверждение банковского начисления или выплаты."},
     rejected:{label:"Отклонено",symbol:"×",next:"Посмотрите комментарий администратора и уточните причину отклонения."}
   };
   const leadStageLabels={
     application_sent:"Отправил заявку",meeting_scheduled:"Назначена встреча",
-    product_received:"Продукт получен",account_opened:"Счёт открыт",loan_issued:"Займ получен"
+    product_received:"Карта / продукт получен",account_opened:"Счёт открыт",loan_issued:"Займ получен"
   };
   let manualEvents=[];
   let participantEventsRequest=0;
@@ -641,7 +616,7 @@
     return (manualStages[stage]||manualStages.assigned).label;
   }
   const reviewLabels={pending:"Ожидает решения менеджера",approved:"Подтверждено менеджером",
-    rejected:"Отклонено менеджером"};
+    reported:"Отмечено участником",rejected:"Отклонено менеджером"};
   function eventTimestamp(value){
     const date=new Date(Number(value)*1000);
     return Number.isSafeInteger(Number(value))&&Number(value)>0&&!Number.isNaN(date.getTime())
@@ -659,9 +634,9 @@
     const entries=[];
     for(const event of events){
       entries.push({key:event.id+":send",time:event.created_at,offer_id:event.offer_id,
-        title:stageEventDescription(event)+" — отправлено на проверку",
-        detail:event.file_name?"Файл: "+event.file_name:"Ожидает решения менеджера"});
-      if(event.reviewed_at&&event.review_status!=="pending"){
+        title:stageEventDescription(event)+(event.review_status==="reported"?" — этап отмечен":" — отправлено на проверку"),
+        detail:event.file_name?"Файл: "+event.file_name:(reviewLabels[event.review_status]||"Ожидает проверки")});
+      if(event.reviewed_at&&!["pending","reported"].includes(event.review_status)){
         entries.push({key:event.id+":review",time:event.reviewed_at,offer_id:event.offer_id,
           title:(event.review_status==="approved"?"Подтверждено: ":"Отклонено: ")+stageEventDescription(event),
           detail:event.review_note||"Решение администратора"});
@@ -783,7 +758,7 @@
       available:"Выбрать предложение",
       assigned:"Прочитать условия",
       in_progress:"Продолжить выполнение",
-      submitted:"Ожидает проверки",
+      submitted:"Ожидает подтверждения",
       completed:"Отмечено администратором",
       rejected:"Уточнить причину"
     };
@@ -800,7 +775,7 @@
       available:"Изучить условия →",
       assigned:"Изучить условия →",
       in_progress:"Продолжить →",
-      submitted:"Проверить статус →",
+      submitted:"Связаться для подтверждения →",
       completed:"Посмотреть результат →",
       rejected:"Уточнить причину →"
     })[offerDisplayStage(offer)]||"Подробнее →";
@@ -867,7 +842,7 @@
     for(const event of ordered){
       const entry=document.createElement("article");entry.className="participant-timeline-entry";
       const heading=document.createElement("strong");heading.textContent=stageEventDescription(event);
-      const stamp=document.createElement("time");stamp.textContent="Отправлено "+eventTimestamp(event.created_at);
+      const stamp=document.createElement("time");stamp.textContent=(event.review_status==="reported"?"Отмечено ":"Отправлено ")+eventTimestamp(event.created_at);
       entry.append(heading,stamp,statusMark("review",event.review_status,
         reviewLabels[event.review_status]||"Ожидает проверки"));
       if(event.has_screenshot){
@@ -918,8 +893,8 @@
       requiresApproval
         ?["Запросите доступ","Отправьте запрос на оффер МФО и дождитесь решения менеджера."]
         :["Выполните действие","Перейдите к предложению по ссылке, если доступ разрешён."],
-      ["Отметьте этап","Выберите выполненный этап; файл любого формата до 10 МБ можно приложить по желанию."],
-      ["Дождитесь решения","Отчёт рассматривает менеджер. Ручной статус не означает банковское начисление."]
+      ["Отмечайте прогресс","Промежуточные этапы отмечайте самостоятельно; последний результат подтвердит администратор."],
+      ["Подтвердите результат","После последнего шага напишите администратору. Начисление учитывается отдельно."]
     ];
     if(restricted&&!requiresApproval){
       steps[1]=["Устраните ограничение","Проверьте требование доступа перед продолжением."];
@@ -987,11 +962,12 @@
       }
       section.append(heading,list);
       const hint=document.createElement("p");hint.className="participant-offer-stage-hint";
-      hint.textContent="Выберите выполненный этап ниже. Файл подтверждения необязателен.";
+      hint.textContent="Промежуточные этапы отмечайте самостоятельно. Последний этап подтверждает администратор после обращения в чат.";
       section.append(hint);offerDialogContent.append(section);
     }
     offerDialogContent.append(offerWorkflowGuide(offer));
-    if(offer.can_apply===true && !offer.requires_request && !offer.is_assigned &&
+    // MFO pre-approval is a gate, not a permanent ban on self-start after approval.
+    if(offer.can_apply===true && (!offer.requires_request || offer.mfo_approved) && !offer.is_assigned &&
        !["completed","rejected"].includes(offer.stage)){
       const start=document.createElement("button");start.type="button";
       start.className="btn primary participant-offer-start";
@@ -1039,15 +1015,27 @@
        !["completed","rejected"].includes(offer.stage)){
       const section=document.createElement("section");section.className="participant-offer-report";
       section.append(document.createElement("hr"));
-      const title=document.createElement("h3");title.textContent="Сообщить о результате";
-      const hint=document.createElement("p");hint.textContent="Отметьте выполненный этап. Файл можно не прикладывать — если потребуется, его запросит поддержка.";
+      const title=document.createElement("h3");title.textContent="Мой прогресс";
+      const hint=document.createElement("p");hint.textContent="Отмечайте пройденные промежуточные этапы. Финальное подтверждение выполняет администратор.";
       section.append(title,hint);
+      const configuredStages=(offer.lead_stages||[]).filter(code=>Object.hasOwn(leadStageLabels,code));
+      const finalStage=configuredStages.at(-1);
+      const nextStage=offer.next_stage;
+      if(finalStage && (offer.awaiting_admin_confirmation===true || (nextStage==null && offer.is_assigned))){
+        const finalNotice=document.createElement("p");finalNotice.className="participant-offer-final-notice";
+        finalNotice.textContent="Остался последний этап: «"+leadStageLabels[finalStage]+"». Для подтверждения результата напишите администратору.";
+        const contact=document.createElement("a");contact.className="btn primary participant-offer-final-contact";
+        contact.href="https://t.me/AffiliatesAdmin";contact.target="_blank";contact.rel="noopener noreferrer";
+        contact.dataset.supportLink="";contact.dataset.requestDraft="Здравствуйте! Прошу подтвердить финальный этап «"+leadStageLabels[finalStage]+"» по офферу «"+(offer.name||offer.id)+"».";
+        contact.textContent="Подтвердить через администратора ↗";
+        section.append(finalNotice,contact);offerDialogContent.append(section);
+      }else{
       const form=document.createElement("form");form.className="participant-offer-report-form";
       const stageLabel=document.createElement("label");stageLabel.textContent="Этап выполнения";
       const stages=document.createElement("select");stages.required=true;
       const pendingStage=offer.latest_event?.kind==="stage"&&offer.latest_event?.review_status==="pending";
-      for(const code of offer.lead_stages||[]){
-        if(!Object.hasOwn(leadStageLabels,code))continue;
+      for(const code of configuredStages){
+        if(code===finalStage || (offer.next_stage&&code!==offer.next_stage))continue;
         const option=document.createElement("option");option.value=code;option.textContent=leadStageLabels[code];stages.append(option);
       }
       if(offer.next_stage && [...stages.options].some(option=>option.value===offer.next_stage)){
@@ -1058,13 +1046,13 @@
       const file=document.createElement("input");file.type="file";
       fileLabel.append(file);
       const note=document.createElement("p");note.className="participant-offer-report-hint";
-      note.textContent="Файл доступен только вам и уполномоченным сотрудникам. Начисление происходит отдельно от отметки этапа.";
+      note.textContent="Файл доступен только вам и уполномоченным сотрудникам. Отметка промежуточного этапа не начисляет вознаграждение.";
       const submit=document.createElement("button");submit.type="submit";submit.className="btn primary";
-      submit.textContent="Отправить на проверку";
+      submit.textContent="Отметить этап выполненным";
       const message=document.createElement("p");message.className="participant-form-feedback";message.setAttribute("role","status");
       if(!stages.options.length||pendingStage){
         submit.disabled=true;file.disabled=true;stages.disabled=true;
-        message.textContent=pendingStage?"Ваша отметка ожидает проверки менеджера.":"Все этапы уже подтверждены.";
+        message.textContent=pendingStage?"Ранее отправленная отметка ожидает проверки менеджера.":"Последний этап подтверждает администратор.";
       }
       form.append(stageLabel,fileLabel,note,submit,message);
       let sending=false;
@@ -1073,7 +1061,7 @@
         sending=true;submit.disabled=true;submit.setAttribute("aria-busy","true");
         const original=submit.textContent;
         submit.textContent="Проверяем и отправляем…";
-        message.textContent="Отправляем отметку этапа менеджеру…";
+        message.textContent="Сохраняем отметку этапа…";
         try{
           const values={kind:"stage",offer_id:offer.id,lead_stage:stages.value};
           const uploaded=file.files?.[0];
@@ -1088,7 +1076,7 @@
             values.file={name:uploaded.name,data:encoded};
           }
           await api("/mvp/submit",values);
-          message.textContent="Отчёт отправлен. Ожидайте решения менеджера.";
+          message.textContent="Этап отмечен. Следующий шаг доступен в карточке оффера.";
           closeOfferDialog();await loadManualOverview();
         }catch(e){message.textContent="Не удалось отправить отчёт: "+e.message;}
         finally{
@@ -1097,6 +1085,7 @@
         }
       });
       section.append(form);offerDialogContent.append(section);
+      }
     }
     // An actionable MFO approval request must not be followed by a contradictory
     // disabled 'Недоступно' action. Server-side eligibility is still enforced.
@@ -1339,7 +1328,7 @@
     for(const payout of payouts){
       const row=document.createElement("div");row.className="history-entry";
       const heading=document.createElement("strong");
-      heading.textContent=payout.reversed?"Начисление отменено CRM":payout.status==="paid"?"Выплата отмечена CRM":"Вознаграждение подтверждено CRM";
+      heading.textContent=payout.reversed?"Начисление отменено CRM":payout.status==="paid"?"Статус CRM: оплачено (не банковский перевод)":"Вознаграждение подтверждено CRM";
       const details=document.createElement("p");details.className="muted";
       details.textContent="Оффер: "+String(payout.offer_id||"—")+" · Сумма: "+String(payout.amount||"0")+" ₽";
       row.append(statusMark("crm",payout.reversed?"reversed":payout.status,heading.textContent),details);container.append(row);
@@ -1413,7 +1402,7 @@
     text("profile-id",user.id);text("profile-internal-id",user.internal_id == null ? "После регистрации" : displayRegistrationId(user));text("profile-role",roleLabels[role] || role);text("profile-status",state.label);
     const canEditProfile=active && ["lead","referrer"].includes(role) && session.open_registration===true;
     show("participant-finance-panel",canEditProfile);
-    show("participant-finance-entry",canEditProfile);
+    show("participant-finance-entry",false);
     show("participant-home-referral",canEditProfile);
     if(canEditProfile)loadFinance();else ++financeRequestId;
     const source = session.source_info || session.attribution || session.invitation || (user.source==="referral" ? {description:"Реферальное приглашение"} : user.source==="agency" ? {description:"Приглашение от агентства"} : {});
@@ -1502,35 +1491,6 @@
     } catch(e) {
       text("registration-message",e.message);
     } finally {button.disabled=false;}
-  });
-  $("finance-request-open").addEventListener("click",()=>{
-    const open=$("participant-finance-request").hidden;
-    show("participant-finance-request",open);
-    $("finance-request-open").setAttribute("aria-expanded",String(open));
-    if(open)$("finance-request-amount").focus();
-  });
-  $("participant-finance-request").addEventListener("submit",async event=>{
-    event.preventDefault();
-    const submit=$("finance-request-submit");submit.disabled=true;
-    const field=$("finance-request-amount");
-    const amount=Number(field.value);
-    try{
-      if(financeAvailableRub===null)throw new Error("Баланс ещё не подтверждён. Повторите загрузку.");
-      if(!field.value.trim()||!Number.isSafeInteger(amount)||amount<1)
-        throw new Error("Введите положительную сумму в целых рублях.");
-      if(amount>financeAvailableRub)throw new Error("Сумма превышает доступный баланс.");
-      if(!window.confirm("Запросить выплату "+money(amount)+"? Сумма будет зарезервирована до решения."))
-        return;
-      const result=await api("/finance/withdraw",{amount_rub:amount,payout_phone:$("finance-payout-phone").value,payout_bank:$("finance-payout-bank").value.trim()});
-      field.value="";
-      $("finance-payout-phone").value="";$("finance-payout-bank").value="";
-      text("finance-request-number","Заявка № "+result.withdrawal.id.replace(/^wd_/i,"WD-").toUpperCase());
-      show("finance-request-success",true);
-      show("participant-finance-request",false);
-      $("finance-request-open").setAttribute("aria-expanded","false");
-      await loadFinance();
-    }catch(e){text("finance-request-feedback",e.message);}
-    finally{submit.disabled=financeAvailableRub===null || financeAvailableRub<1;}
   });
   $("copy-referral").addEventListener("click",async () => {
     const input=$("referral-link");

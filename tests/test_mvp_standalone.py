@@ -106,7 +106,7 @@ class StandaloneMvpTests(HttpHarness):
         status,result=self.as_user("/api/admin/mvp/catalog",OWNER)
         self.assertEqual(status,200)
         saved=next(item for item in result["offers"] if item["id"]==offer)
-        self.assertEqual(saved["lead_stages"],["application_sent","meeting_scheduled","product_received"])
+        self.assertEqual(saved["lead_stages"],["application_sent","meeting_scheduled","account_opened"])
         self.assertRegex(saved["logo_url"],r"^/partners/api/offer-logo/[0-9a-f]{64}$")
         with urlopen(self.base+saved["logo_url"].replace("/partners/api/","/api/"),timeout=6) as response:
             self.assertEqual(response.status,200)

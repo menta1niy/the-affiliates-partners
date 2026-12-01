@@ -4,16 +4,17 @@ import unittest
 from unittest.mock import patch
 
 from server import db
-from tests.test_registration import HttpHarness, OWNER, ALICE, BOB
+from tests import test_registration as registration
+
+OWNER, ALICE, BOB = registration.OWNER, registration.ALICE, registration.BOB
 
 
 class OpenCatalogueTests(unittest.TestCase):
-    setUp = HttpHarness.setUp
-    stop_server = HttpHarness.stop_server
-    post = HttpHarness.post
-    as_user = HttpHarness.as_user
-    owner_invite = HttpHarness.owner_invite
-    webhook_start = HttpHarness.webhook_start
+    stop_server = registration.HttpHarness.stop_server
+    post = registration.HttpHarness.post
+    as_user = registration.HttpHarness.as_user
+    owner_invite = registration.HttpHarness.owner_invite
+    webhook_start = registration.HttpHarness.webhook_start
 
     def register_user(self, uid):
         status, result = self.as_user(
@@ -22,6 +23,9 @@ class OpenCatalogueTests(unittest.TestCase):
         self.assertEqual(status, 200, result)
         self.assertEqual(result["status"], "active")
         return result
+
+    def setUp(self):
+        registration.HttpHarness.setUp(self)
 
     def create_offer(self, category="Дебетовые карты"):
         status, result = self.as_user(
@@ -56,6 +60,9 @@ class OpenCatalogueTests(unittest.TestCase):
         status, other = self.as_user("/api/mvp/overview", BOB)
         self.assertEqual(status, 200, other)
         self.assertFalse(next(o for o in other["offers"] if o["id"] == offer)["is_assigned"])
+        status, submitted = self.as_user(
+            "/api/mvp/start", BOB, offer_id=offer)
+        self.assertEqual(status, 200, submitted)
         status, submitted = self.as_user(
             "/api/mvp/submit", BOB, kind="stage", offer_id=offer,
             lead_stage="application_sent", proof_url="https://example.test/proof")

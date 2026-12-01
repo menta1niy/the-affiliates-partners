@@ -4,7 +4,6 @@ Offer rates, lead reports, and manual completion NEVER create accruals.
 All money is integral rubles and every mutation is a serialized transaction.
 """
 import re
-import json
 import secrets
 import time
 
@@ -13,6 +12,7 @@ from server import db, mvp
 WITHDRAWAL_ID = re.compile(r"^wd_[0-9a-f]{24}$")
 REFERENCE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{3,119}$")
 MAX_RUB = 10_000_000
+MANUAL_SETTLEMENT_MARKER = "finance.manual.v1"
 
 
 def schema(conn):
@@ -94,8 +94,11 @@ def _balances(conn, target_id):
 
 
 def _public_withdrawal(row):
-    return {key: row[key] for key in ("id","amount_rub","status","review_note",
-                                     "created_at","updated_at")}
+    result = {key: row[key] for key in ("id","amount_rub","status","review_note",
+                                         "created_at","updated_at")}
+    if result["review_note"] == MANUAL_SETTLEMENT_MARKER:
+        result["review_note"] = ""
+    return result
 
 
 def _public_accrual(row):
@@ -161,44 +164,54 @@ def accrue(actor, owner_id, data):
 
 
 def request(actor, owner_id, data):
+    raise db.Problem(410, "Запрос выплат через кабинет закрыт. Обратитесь к администратору лично")
+
+
+def pay(actor, owner_id, data):
+    """Record an externally completed transfer exactly once; no recipient data.
+
+    Payment references are operator-provided external transaction identifiers.
+    An existing reservation must be settled through decide(), so its reserved
+    amount cannot be spent a second time by this direct-payment operation.
+    """
+    target_id = data.get("user_id")
     amount = _amount(data.get("amount_rub"))
+    reference = data.get("payment_reference")
+    if not isinstance(reference, str) or not REFERENCE.fullmatch(reference):
+        raise db.Problem(400, "Нужен уникальный идентификатор выполненного платежа")
     db.initialize()
     with db.transaction() as conn:
         schema(conn)
-        user=db.get_user(conn,actor)
-        if not user or user["status"]!="active" or user["role"] not in ("lead","referrer"):
-            raise db.Problem(403,"Заявки доступны только подтверждённым участникам")
-        balances=_balances(conn,actor)
-        if amount>balances["available_rub"]:
-            raise db.Problem(409,"Недостаточно доступных средств")
-        from server.profile import _cipher
-        phone=data.get('payout_phone')
-        bank=data.get('payout_bank')
-        if not isinstance(phone,str) or not isinstance(bank,str):
-            raise db.Problem(400,'Укажите телефон для СБП и банк получателя')
-        phone=re.sub(r'[\s()+-]','',phone)
-        if len(phone)==11 and phone.startswith('8'):
-            phone='7'+phone[1:]
-        if not re.fullmatch(r'7[0-9]{10}',phone) or not 2<=len(bank.strip())<=80 or any(ord(c)<32 for c in bank):
-            raise db.Problem(400,'Проверьте номер телефона и название банка')
-        encrypted=_cipher().encrypt(json.dumps({'phone':'+'+phone,'bank':bank.strip()},ensure_ascii=False).encode()).decode('ascii')
-        now=int(time.time())
-        withdrawal_id="wd_"+secrets.token_hex(12)
-        conn.execute("INSERT INTO finance_withdrawals(id,telegram_id,amount_rub,status,created_at,updated_at,payout_details_encrypted) "
-                     "VALUES(?,?,?,'pending',?,?,?)",(withdrawal_id,actor,amount,now,now,encrypted))
-        db.audit(conn,actor,"finance_withdrawal_requested",actor,"withdrawal="+withdrawal_id)
-        recipients={owner_id}
-        if user["manager_id"]:
-            recipients.add(user["manager_id"])
-        for recipient in recipients:
-            db.enqueue(conn,"withdrawal:review:"+withdrawal_id+":"+str(recipient),recipient,
-                       "The Affiliates Partners\nНовая заявка на выплату.\n"
-                       "Внутренний ID: L-"+str(user["internal_id"]).zfill(6)+".")
-        db.enqueue(conn,"withdrawal:pending:"+withdrawal_id,actor,
-                   "The Affiliates Partners\nВаша заявка на выплату "+str(amount)+" ₽ "
-                   "отправлена и находится на рассмотрении.")
-        return {"withdrawal":{"id":withdrawal_id,"amount_rub":amount,"status":"pending"},
-                "balances":_balances(conn,actor)}
+        staff = db.require_staff(conn, actor, owner_id)
+        if staff["role"] not in ("owner", "admin", "staff"):
+            raise db.Problem(403, "Выплаты доступны только администрации")
+        target = _target(conn, staff, target_id)
+        existing = conn.execute("SELECT * FROM finance_withdrawals WHERE payment_reference=?",
+                                (reference,)).fetchone()
+        if existing:
+            if (existing["telegram_id"] == target_id and existing["amount_rub"] == amount
+                    and existing["status"] == "paid" and
+                    existing["review_note"] == MANUAL_SETTLEMENT_MARKER):
+                return {"changed": False, "withdrawal_id": existing["id"],
+                        "status": "paid", "balances": _balances(conn, target_id)}
+            raise db.Problem(409, "Идентификатор платежа уже использован")
+        if amount > _balances(conn, target_id)["available_rub"]:
+            raise db.Problem(409, "Недостаточно доступных средств; проверьте ранее зарезервированные выплаты")
+        now = int(time.time())
+        withdrawal_id = "wd_" + secrets.token_hex(12)
+        conn.execute("INSERT INTO finance_withdrawals(id,telegram_id,amount_rub,status,"
+                     "payment_reference,review_note,reviewed_by,created_at,updated_at,payout_details_encrypted) "
+                     "VALUES(?,?,?,'paid',?,?,?,?,?, '')",
+                     (withdrawal_id, target_id, amount, reference, MANUAL_SETTLEMENT_MARKER, actor, now, now))
+        from server import referral
+        withdrawal = conn.execute("SELECT * FROM finance_withdrawals WHERE id=?", (withdrawal_id,)).fetchone()
+        referral.on_paid(conn, target, withdrawal)
+        balances = _balances(conn, target_id)
+        db.audit(conn, actor, "finance_withdrawal_paid", target_id, "withdrawal=" + withdrawal_id)
+        db.enqueue(conn, "withdrawal:decision:" + withdrawal_id + ":paid", target_id,
+                   "The Affiliates Partners\nВыплата " + str(amount) + " ₽ выполнена.")
+        return {"changed": True, "withdrawal_id": withdrawal_id,
+                "status": "paid", "balances": balances}
 
 
 def queue(actor, owner_id, data):
@@ -219,35 +232,13 @@ def queue(actor, owner_id, data):
                           "JOIN users u ON u.id=w.telegram_id "+where+
                           " ORDER BY w.created_at DESC,w.id DESC LIMIT 100",tuple(params)).fetchall()
         return {"withdrawals":[{**_public_withdrawal(row),"user_id":row["telegram_id"],
-                               "has_payout_details":bool(row['payout_details_encrypted']),
+                               "has_payout_details":False,
                                "display_id":"L-"+str(row["internal_id"]).zfill(6)}
                               for row in rows]}
 
 
 def payout_details(actor, owner_id, data):
-    from server.profile import _cipher
-    from cryptography.fernet import InvalidToken
-    wid=data.get('withdrawal_id')
-    if not isinstance(wid,str) or not WITHDRAWAL_ID.fullmatch(wid):
-        raise db.Problem(400,'Некорректная заявка')
-    db.initialize()
-    with db.transaction() as conn:
-        staff=db.require_staff(conn,actor,owner_id)
-        if staff['role'] not in ('owner','admin','staff'):
-            raise db.Problem(403,'Реквизиты доступны только администрации')
-        schema(conn)
-        row=conn.execute('SELECT * FROM finance_withdrawals WHERE id=?',(wid,)).fetchone()
-        if not row:
-            raise db.Problem(404,'Заявка не найдена')
-        _target(conn,staff,row['telegram_id'])
-        if row['status'] not in ('pending','confirmed') or not row['payout_details_encrypted']:
-            raise db.Problem(409,'Реквизиты недоступны для этой заявки')
-        try:
-            details=json.loads(_cipher().decrypt(row['payout_details_encrypted'].encode('ascii')))
-        except (InvalidToken,ValueError,UnicodeError):
-            raise db.Problem(503,'Не удалось прочитать защищённые реквизиты') from None
-        db.audit(conn,actor,'finance_payout_details_viewed',row['telegram_id'],'withdrawal='+wid)
-        return {'details':details}
+    raise db.Problem(410, "Хранение и просмотр платёжных реквизитов отключены")
 
 
 def decide(actor, owner_id, data):
@@ -273,7 +264,12 @@ def decide(actor, owner_id, data):
         if row is None:
             raise db.Problem(404,"Заявка не найдена")
         _target(conn,staff,row["telegram_id"])
-        allowed={"pending":{"confirm":"confirmed","reject":"rejected"},
+        if row["status"] == "paid" and decision == "paid":
+            if row["payment_reference"] == payment_ref:
+                return {"changed": False, "withdrawal_id": withdrawal_id,
+                        "status": "paid", "balances": _balances(conn, row["telegram_id"])}
+            raise db.Problem(409, "Выплата уже учтена с другим идентификатором")
+        allowed={"pending":{"confirm":"confirmed","reject":"rejected","paid":"paid"},
                  "confirmed":{"paid":"paid","reject":"rejected"}}
         next_status=allowed.get(row["status"],{}).get(decision)
         if not next_status:

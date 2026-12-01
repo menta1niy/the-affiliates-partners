@@ -5,18 +5,20 @@ import unittest
 from unittest.mock import patch
 
 from server import db, offer_workflow
-from tests.test_registration import HttpHarness, OWNER, ALICE, BOB
-from tests.test_profile_stage6 import TEST_FERNET_KEY
+from tests import test_registration as registration
+from tests import test_profile_stage6 as profile_tests
+
+OWNER, ALICE, BOB = registration.OWNER, registration.ALICE, registration.BOB
+TEST_FERNET_KEY = profile_tests.TEST_FERNET_KEY
 
 
 class Stage1UploadFlowTests(unittest.TestCase):
-    setUp = HttpHarness.setUp
-    stop_server = HttpHarness.stop_server
-    post = HttpHarness.post
-    as_user = HttpHarness.as_user
+    stop_server = registration.HttpHarness.stop_server
+    post = registration.HttpHarness.post
+    as_user = registration.HttpHarness.as_user
 
     def setUp(self):
-        HttpHarness.setUp(self)
+        registration.HttpHarness.setUp(self)
         env = patch.dict(os.environ, {"PARTNERS_PROFILE_ENCRYPTION_KEY": TEST_FERNET_KEY})
         env.start()
         self.addCleanup(env.stop)
@@ -30,7 +32,7 @@ class Stage1UploadFlowTests(unittest.TestCase):
         status, result = self.as_user(
             "/api/admin/mvp/offer", OWNER, name="Тестовая карта", category="Дебетовая карта",
             target_action="Оформить", payout_rub=800, hold_days=7,
-            lead_stages=["application_sent", "meeting_scheduled"])
+            lead_stages=["application_sent", "meeting_scheduled", "product_received"])
         self.assertEqual(status, 200, result)
         return result["offer_id"]
 
@@ -38,6 +40,7 @@ class Stage1UploadFlowTests(unittest.TestCase):
         self.activate(ALICE)
         self.activate(BOB)
         offer = self.create_offer()
+        self.assertEqual(self.as_user("/api/mvp/start", ALICE, offer_id=offer)[0], 200)
         raw = b"%PDF-1.7\n" + b"evidence content" * 50
         file = {"name": "document.pdf", "data": base64.b64encode(raw).decode("ascii")}
         payload = {"kind": "stage", "offer_id": offer, "lead_stage": "application_sent", "file": file}
@@ -54,24 +57,32 @@ class Stage1UploadFlowTests(unittest.TestCase):
         status, events = self.as_user("/api/mvp/my-events", ALICE)
         self.assertEqual(status, 200, events)
         self.assertEqual(events["events"][0]["file_name"], "document.pdf")
+        self.assertEqual(response["event"]["review_status"], "reported")
         self.assertEqual(self.as_user("/api/admin/mvp/review-event", OWNER,
-                                      event_id=event_id, decision="approve")[0], 200)
+                                      event_id=event_id, decision="approve")[0], 409)
         self.assertEqual(self.as_user("/api/mvp/submit", ALICE, **payload)[0], 409)
         status, response = self.as_user(
             "/api/mvp/submit", ALICE, kind="stage", offer_id=offer,
             lead_stage="meeting_scheduled",
             file={"name": "archive.zip", "data": base64.b64encode(b"PK\x03\x04safe").decode()})
         self.assertEqual(status, 200, response)
+        self.assertEqual(response["event"]["review_status"], "reported")
+        self.assertEqual(self.as_user("/api/mvp/submit", ALICE, kind="stage", offer_id=offer,
+            lead_stage="product_received")[0], 403)
+        self.assertEqual(self.as_user("/api/admin/mvp/assignment", OWNER,
+            user_id=ALICE, offer_id=offer, stage="completed")[0], 200)
         self.assertEqual(self.as_user("/api/mvp/my-events", BOB)[1]["events"], [])
 
     def test_optional_file_arbitrary_stage_without_encryption_key(self):
         self.activate(ALICE)
         offer = self.create_offer()
+        self.assertEqual(self.as_user("/api/mvp/start", ALICE, offer_id=offer)[0], 200)
         with patch.dict(os.environ, {"PARTNERS_PROFILE_ENCRYPTION_KEY": ""}):
             status, submitted = self.as_user(
                 "/api/mvp/submit", ALICE, kind="stage", offer_id=offer,
-                lead_stage="meeting_scheduled")
+                lead_stage="application_sent")
             self.assertEqual(status, 200, submitted)
+            self.assertEqual(submitted["event"]["review_status"], "reported")
             event_id = submitted["event"]["id"]
             self.assertEqual(self.as_user(
                 "/api/mvp/submit", ALICE, kind="stage", offer_id=offer,
@@ -81,21 +92,27 @@ class Stage1UploadFlowTests(unittest.TestCase):
             self.assertFalse(events["events"][0]["has_screenshot"])
             self.assertEqual(self.as_user("/api/admin/mvp/evidence", OWNER, event_id=event_id)[0], 404)
             self.assertEqual(self.as_user("/api/admin/mvp/review-event", OWNER,
-                                          event_id=event_id, decision="approve")[0], 200)
+                                          event_id=event_id, decision="approve")[0], 409)
             raw = b"PK\x03\x04arbitrary-file-format"
             status, submitted = self.as_user(
                 "/api/mvp/submit", ALICE, kind="stage", offer_id=offer,
-                lead_stage="application_sent",
+                lead_stage="meeting_scheduled",
                 file={"name": "confirmation.custom", "data": base64.b64encode(raw).decode()})
             self.assertEqual(status, 200, submitted)
             status, evidence = self.as_user("/api/admin/mvp/evidence", OWNER,
                                             event_id=submitted["event"]["id"])
             self.assertEqual(status, 200, evidence)
             self.assertEqual(base64.b64decode(evidence["data"]), raw)
+            self.assertEqual(submitted["event"]["review_status"], "reported")
+            self.assertEqual(self.as_user("/api/mvp/submit", ALICE, kind="stage", offer_id=offer,
+                lead_stage="product_received")[0], 403)
+            self.assertEqual(self.as_user("/api/admin/mvp/assignment", OWNER,
+                user_id=ALICE, offer_id=offer, stage="completed")[0], 200)
 
     def test_legacy_encrypted_file_is_still_readable(self):
         self.activate(ALICE)
         offer = self.create_offer()
+        self.assertEqual(self.as_user("/api/mvp/start", ALICE, offer_id=offer)[0], 200)
         raw = b"legacy evidence"
         from server.profile import _cipher
         status, submitted = self.as_user("/api/mvp/submit", ALICE,
