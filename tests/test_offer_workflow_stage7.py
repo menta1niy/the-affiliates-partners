@@ -1,4 +1,9 @@
-"""Stage 7 signed HTTP contracts: milestone evidence, staff scopes and MFO gate."""
+"""Stage 7 signed HTTP contracts for the current simplified Partners workflow.
+
+Every request uses an isolated SQLite fixture and signed Telegram initData.
+The legacy FIO/INN/age form, encrypted generic files and staff tenant scope
+were intentionally removed; tests must protect current contracts instead.
+"""
 import base64
 import io
 import os
@@ -10,7 +15,7 @@ from PIL import Image
 
 from server import db
 from tests.test_registration import HttpHarness, OWNER, ALICE, BOB, TEST_ONBOARDING
-from tests.test_profile_stage6 import TEST_FERNET_KEY, VALID_INN
+from tests.test_profile_stage6 import TEST_FERNET_KEY
 
 
 def screenshot():
@@ -36,12 +41,11 @@ class Stage7WorkflowTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def register_active(self, uid, birth="2000-10-19"):
-        status,_=self.as_user("/api/register",uid,**{**TEST_ONBOARDING,"consent":True,"birth_date":birth})
-        self.assertEqual(status,200)
-        self.assertEqual(self.as_user("/api/admin/decision",OWNER,user_id=uid,decision="approve")[0],200)
-        self.assertEqual(self.as_user("/api/profile/identity",uid,
-            surname="Иванов",given_name="Иван",patronymic="",inn=VALID_INN)[0],200)
+    def register_active(self, uid):
+        status,record=self.as_user("/api/register",uid,**TEST_ONBOARDING)
+        self.assertEqual(status,200,record)
+        self.assertEqual(record["status"],"active")
+        self.assertEqual(self.as_user("/api/session",uid)[1]["status"],"active")
 
     def offer(self, category="Дебетовые карты", stages=None):
         payload={"name":"Тестовое предложение","category":category,"target_action":"Оформить",
@@ -55,7 +59,7 @@ class Stage7WorkflowTests(unittest.TestCase):
     def assign(self,uid,offer):
         self.assertEqual(self.as_user("/api/admin/mvp/assignment",OWNER,user_id=uid,offer_id=offer)[0],200)
 
-    def test_stage_evidence_is_encrypted_and_only_staff_can_review(self):
+    def test_stage_evidence_is_acl_protected_and_only_staff_can_review(self):
         self.register_active(ALICE)
         self.register_active(BOB)
         offer=self.offer(stages=["application_sent","meeting_scheduled"])
@@ -68,13 +72,15 @@ class Stage7WorkflowTests(unittest.TestCase):
         with db.transaction() as conn:
             row=conn.execute("SELECT evidence_data,review_status FROM manual_offer_events WHERE id=?",(event_id,)).fetchone()
             self.assertEqual(row["review_status"],"pending")
-            self.assertNotIn(b"RIFF",bytes(row["evidence_data"]))
-            self.assertTrue(bytes(row["evidence_data"]).startswith(b"gAAAAA"))
-            self.assertEqual(conn.execute("SELECT stage FROM manual_assignments WHERE telegram_id=?",(ALICE,)).fetchone()["stage"],"assigned")
+            self.assertTrue(bytes(row["evidence_data"]).startswith(b"\x89PNG\r\n\x1a\n"))
+            self.assertEqual(conn.execute("SELECT stage FROM manual_assignments WHERE telegram_id=?",(ALICE,)).fetchone()["stage"],"submitted")
         self.assertEqual(self.as_user("/api/admin/mvp/evidence",ALICE,event_id=event_id)[0],403)
         status,evidence=self.as_user("/api/admin/mvp/evidence",OWNER,event_id=event_id)
         self.assertEqual(status,200,evidence)
-        self.assertTrue(base64.b64decode(evidence["data"]).startswith(b"RIFF"))
+        self.assertTrue(base64.b64decode(evidence["data"]).startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(evidence["mime"],"image/png")
+        self.assertEqual(self.as_user("/api/mvp/evidence",BOB,event_id=event_id)[0],404)
+        self.assertEqual(self.as_user("/api/mvp/evidence",ALICE,event_id=event_id)[0],200)
         self.assertEqual(self.as_user("/api/admin/mvp/review-event",BOB,event_id=event_id,decision="approve")[0],403)
         status,queue=self.as_user("/api/admin/mvp/events",OWNER)
         self.assertEqual(status,200)
@@ -86,7 +92,9 @@ class Stage7WorkflowTests(unittest.TestCase):
         self.assertEqual(self.as_user("/api/admin/mvp/review-event",OWNER,event_id=event_id,decision="approve")[0],200)
         self.assertEqual(self.as_user("/api/admin/mvp/review-event",OWNER,event_id=event_id,decision="approve")[0],409)
         view=self.as_user("/api/mvp/overview",ALICE)[1]
-        self.assertEqual(view["offers"][0]["stage"],"submitted")
+        # A reviewed non-final milestone returns to in_progress; it cannot
+        # automatically complete the offer or create a bank conversion.
+        self.assertEqual(view["offers"][0]["stage"],"in_progress")
         self.assertEqual(view["offers"][0]["latest_event"]["review_status"],"approved")
         self.assertEqual(view["statistics"]["completed"],0)
         self.assertEqual(self.as_user("/api/mvp/submit",ALICE,kind="stage",offer_id=offer,
@@ -130,27 +138,28 @@ class Stage7WorkflowTests(unittest.TestCase):
         second=self.as_user("/api/mvp/submit",ALICE,kind="mfo_request",offer_id=offer)[1]["event"]["id"]
         self.assertNotEqual(first,second)
 
-    def test_stage_requires_assigned_active_adult_and_allowed_stage(self):
+    def test_stage_requires_active_lead_and_allowed_stage_but_not_proof(self):
         self.register_active(ALICE)
-        self.register_active(BOB,birth="2010-10-19")
+        self.register_active(BOB)
         offer=self.offer(stages=["application_sent"])
         self.assign(ALICE,offer)
         self.assign(BOB,offer)
+        with db.transaction() as conn:
+            conn.execute("UPDATE users SET status='blocked' WHERE id=?",(BOB,))
         base={"kind":"stage","offer_id":offer,"lead_stage":"application_sent"}
-        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**base)[0],400)
         self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"lead_stage":"credited","proof_url":"https://x.test"})[0],400)
         self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"lead_stage":"meeting_scheduled","proof_url":"https://x.test"})[0],400)
         self.assertEqual(self.as_user("/api/mvp/submit",BOB,**{**base,"proof_url":"https://x.test"})[0],403)
         self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"proof_url":"javascript:alert(1)"})[0],400)
         self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"proof_url":1})[0],400)
         self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"screenshot":"data:image/svg+xml;base64,PHN2Zz4="})[0],400)
-        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"proof_url":"https://x.test"})[0],200)
-        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**{**base,"proof_url":"https://x.test"})[0],409)
+        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**base)[0],200)
+        self.assertEqual(self.as_user("/api/mvp/submit",ALICE,**base)[0],409)
         self.assertEqual(self.as_user("/api/admin/mvp/events",ALICE)[0],403)
-        self.assertEqual(self.as_user("/api/mvp/my-events",BOB)[1]["events"],[])
+        self.assertEqual(self.as_user("/api/mvp/my-events",BOB)[0],403)
         self.assertEqual(self.post("/api/mvp/submit",{"initData":"invalid",**base})[0],401)
 
-    def test_staff_reviews_only_assigned_leads_without_bank_payment_permission(self):
+    def test_all_staff_can_operate_globally_without_automatic_finance_credit(self):
         self.register_active(ALICE)
         self.register_active(BOB)
         offer=self.offer()
@@ -168,14 +177,17 @@ class Stage7WorkflowTests(unittest.TestCase):
         event=self.as_user("/api/mvp/submit",ALICE,kind="stage",offer_id=offer,
                            lead_stage="application_sent",proof_url="https://example.test/proof")[1]["event"]["id"]
         self.assertEqual(self.as_user("/api/admin/mvp/events",staff_id)[1]["events"][0]["id"],event)
-        self.assertEqual(self.as_user("/api/admin/mvp/events",other_staff)[1]["events"],[])
+        self.assertEqual(self.as_user("/api/admin/mvp/events",other_staff)[1]["events"][0]["id"],event)
         self.assertEqual(self.as_user("/api/admin/mvp/review-event",other_staff,
-            event_id=event,decision="approve")[0],403)
-        self.assertEqual(self.as_user("/api/admin/mvp/review-event",staff_id,
             event_id=event,decision="approve")[0],200)
+        self.assertEqual(self.as_user("/api/admin/mvp/review-event",staff_id,
+            event_id=event,decision="approve")[0],409)
         with db.transaction() as conn:
             self.assertEqual(conn.execute("SELECT stage FROM manual_assignments WHERE telegram_id=?",
-                                          (ALICE,)).fetchone()["stage"],"submitted")
+                                          (ALICE,)).fetchone()["stage"],"in_progress")
+        balances=self.as_user("/api/finance/overview",ALICE)[1]["balances"]
+        self.assertEqual(balances["accrued_rub"],0)
+        self.assertEqual(balances["available_rub"],0)
 
 
 if __name__=="__main__":
