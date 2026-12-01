@@ -98,14 +98,24 @@ class MobileWebviewStage1Tests(unittest.TestCase):
                         }""")
                         self.assertEqual(keyboard_visibility, "hidden")
                         page.evaluate("document.documentElement.classList.remove('tg-keyboard-open')")
-                        page.locator("#finance-request-open").click()
-                        page.locator("#finance-request-amount").wait_for(state="visible")
+                        # The legacy payout form was deliberately retired: real
+                        # requests are coordinated with the administrator in chat.
+                        self.assertEqual(page.locator("#finance-request-amount").count(), 0)
+                        self.assertTrue(page.locator("#finance-contact-admin").is_visible())
+                        # Test Telegram's shared keyboard guard on an editable
+                        # synthetic control, without reviving bank inputs.
+                        page.evaluate("""() => {
+                          const input=document.createElement('input');
+                          input.id='qa-mobile-edit';
+                          document.querySelector('#participant-profile-view').append(input);
+                          input.focus();
+                        }""")
                         self.assertTrue(page.locator("html").evaluate("el => el.classList.contains('tg-keyboard-open')"))
                         self.assertEqual(page.locator("#participant-nav").evaluate("el => getComputedStyle(el).display"),"none")
                         self.assertEqual(page.locator(".tg-keyboard-done").count(),0)
-                        page.locator("#finance-request-amount").press("Escape")
+                        page.locator("#qa-mobile-edit").press("Escape")
                         self.assertFalse(page.locator("html").evaluate("el => el.classList.contains('tg-keyboard-open')"))
-                        self.assertNotEqual(page.evaluate("document.activeElement.id"),"finance-request-amount")
+                        self.assertNotEqual(page.evaluate("document.activeElement.id"),"qa-mobile-edit")
                         page.close()
             finally:
                 browser.close()

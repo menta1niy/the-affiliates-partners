@@ -197,6 +197,7 @@
   }
   function setParticipantTabsEnabled(enabled) {
     participantTabsEnabled=enabled;
+    document.body.classList.toggle("participant-tabs-enabled",enabled);
     show("participant-nav",enabled);
     show("participant-next-action",enabled);
     if(enabled){
@@ -1300,7 +1301,9 @@
       show("offer-controls",manualOffers.length>0);
       closeOfferDialog();
       renderManualOffers();
-      loadParticipantEvents();
+      // The Activity feed is not visible on Home. Fetch its history only
+      // when the user opens Activity, not on every initial overview refresh.
+      if(participantView==="statistics")loadParticipantEvents();
     }catch(e){if(request===offersRequest){
       manualOffers=[];updateHomeCategoryCounts(null);resetParticipantKpis();show("offer-controls",false);show("offer-filter-count",false);
       offerMessage("Проверьте интернет-соединение и попробуйте снова. Если ошибка повторится, обратитесь к администратору.","error",loadManualOverview);

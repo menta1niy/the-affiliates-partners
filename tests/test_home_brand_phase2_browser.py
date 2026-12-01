@@ -171,11 +171,14 @@ class HomeBrandPhase2BrowserTests(unittest.TestCase):
                         self.assertIn("AB12CD", page.locator("#referral-link").input_value())
                         self.assertEqual(page.locator("#participant-header-support").get_attribute("href"),
                                          "https://t.me/AffiliatesAdmin")
-                        self.assertTrue(page.locator("#participant-profile-support").is_visible())
+                        # The new payout workflow has one contact CTA in Finance;
+                        # the superseded profile support block was removed.
+                        self.assertTrue(page.locator("#finance-contact-admin").is_visible())
                         page.locator('#participant-nav [data-view="statistics"]').click()
                         page.locator("#activity-finance-cta").click()
                         self.assertTrue(page.locator("#participant-finance-panel").is_visible())
-                        self.assertTrue(page.locator("#finance-request-open").is_disabled())
+                        self.assertEqual(page.locator("#finance-request-open").count(),0)
+                        self.assertTrue(page.locator("#finance-contact-admin").is_visible())
                         page.wait_for_function("document.activeElement?.id === 'participant-finance-heading'")
                         page.close()
             finally:

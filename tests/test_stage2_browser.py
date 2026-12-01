@@ -20,7 +20,10 @@ EVENT_BOOT = LEAD_BOOT.replace(
     }
     if(route==='/mvp/evidence')data={name:'proof.pdf',mime:'application/pdf',data:'aGVsbG8='};
     if(route==='/mvp/submit'){"""
-).replace("hold_days:7,stage:'assigned'", "hold_days:7,is_assigned:true,stage:'assigned'")
+).replace(
+    "hold_days:7,stage:started?'in_progress':'assigned',is_assigned:started,",
+    "hold_days:7,stage:'in_progress',is_assigned:true,"
+)
 EVENT_BOOT=EVENT_BOOT.replace(
     "data={code:'ref_abcdefgh123456'}", "data={code:'TJ7VSD'}"
 )

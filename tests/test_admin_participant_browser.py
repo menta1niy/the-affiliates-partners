@@ -25,7 +25,13 @@ class BrowserHandler(Handler):
                  '/partners/': 'web/index.html', '/partners/app.js': 'web/app.js',
                  '/partners/style.css': 'web/style.css', '/partners/telegram-layout.js': 'web/telegram-layout.js',
                  '/partners/ap-mark.png': 'web/ap-mark.png',
-                 '/partners/fonts/unbounded-variable.ttf': 'web/fonts/unbounded-variable.ttf'}
+                 '/partners/fonts/unbounded-variable.ttf': 'web/fonts/unbounded-variable.ttf',
+                 '/partners/fonts/unbounded-cyrillic-latin.woff2': 'web/fonts/unbounded-cyrillic-latin.woff2',
+                 '/partners/fonts/plus-jakarta-sans-latin.woff2': 'web/fonts/plus-jakarta-sans-latin.woff2',
+                 '/partners/fonts/plus-jakarta-sans-latin-ext.woff2': 'web/fonts/plus-jakarta-sans-latin-ext.woff2',
+                 '/partners/fonts/plus-jakarta-sans-cyrillic-ext.woff2': 'web/fonts/plus-jakarta-sans-cyrillic-ext.woff2',
+                 '/partners/fonts/plus-jakarta-sans-vietnamese.woff2': 'web/fonts/plus-jakarta-sans-vietnamese.woff2',
+                 '/partners/courier-affiliates.svg': 'web/courier-affiliates.svg'}
         for name in ('privacy', 'data-consent', 'terms', 'referrals', 'bloggers'):
             files[f'/partners/legal/{name}.html'] = f'web/legal/{name}.html'
         files['/partners/legal/legal.css'] = 'web/legal/legal.css'
@@ -34,7 +40,7 @@ class BrowserHandler(Handler):
             return super().do_GET()
         data = (ROOT / target).read_bytes()
         self.send_response(200)
-        self.send_header('Content-Type', 'font/ttf' if target.endswith('.ttf') else 'image/png' if target.endswith('.png') else 'text/javascript' if target.endswith('.js') else 'text/css' if target.endswith('.css') else 'text/html; charset=utf-8')
+        self.send_header('Content-Type', 'font/woff2' if target.endswith('.woff2') else 'font/ttf' if target.endswith('.ttf') else 'image/svg+xml' if target.endswith('.svg') else 'image/png' if target.endswith('.png') else 'text/javascript' if target.endswith('.js') else 'text/css' if target.endswith('.css') else 'text/html; charset=utf-8')
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
