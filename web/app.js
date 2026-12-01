@@ -256,12 +256,20 @@
     const heading=target.querySelector("[tabindex='-1']");
     heading?.focus({preventScroll:true});
   }));
-  document.querySelectorAll("[data-support-link]").forEach(link=>link.addEventListener("click",event=>{
-    if(!tg?.openTelegramLink || !tg?.initData)return;
+  // Delegation also covers direction cards created after the API response.
+  // Telegram supports ?text= drafts, but some iOS entry points may drop them.
+  document.addEventListener("click",event=>{
+    const link=event.target?.closest?.("[data-support-link]");
+    if(!link)return;
+    const draft=link.dataset.requestDraft;
+    if(!draft && (!tg?.openTelegramLink || !tg?.initData))return;
     event.preventDefault();
-    try{tg.openTelegramLink("https://t.me/AffiliatesAdmin");}
-    catch{window.open(link.href,"_blank","noopener,noreferrer");}
-  }));
+    const url=draft?link.href+(link.href.includes("?")?"&":"?")+"text="+encodeURIComponent(draft):link.href;
+    try{
+      if(tg?.openTelegramLink && tg?.initData)tg.openTelegramLink(url);
+      else window.open(url,"_blank","noopener,noreferrer");
+    }catch{window.open(url,"_blank","noopener,noreferrer");}
+  });
   addEventListener("popstate",event=>setParticipantView(event.state?.participantView||"home"));
   try {tg?.BackButton?.onClick?.(()=>{
     if(!participantTabsEnabled||participantView==="home")return;
@@ -530,6 +538,22 @@
     hr:{label:"HR",pattern:/(?:\bhr\b|курьер|ваканси|рекрут|персонал|трудоустрой|подбор кадров)/i},
     cards:{label:"КАРТЫ",pattern:/(?:карт|дебетов|кредитн)/i}
   };
+  const directionGuides={
+    hr:{
+      eyebrow:"РАБОТА / HR",title:"Работа курьером",
+      description:"Хотите устроиться курьером? Администратор расскажет об актуальных вакансиях, требованиях и условиях в вашем городе.",
+      note:"Доступность и размер вознаграждения зависят от города и условий предложения.",
+      action:"Узнать о работе курьером",
+      draft:"Здравствуйте! Расскажите, пожалуйста, подробнее о работе курьером и условиях в моём городе."
+    },
+    mfo:{
+      eyebrow:"МИКРОФИНАНСЫ / МФО",title:"Актуальные предложения МФО",
+      description:"Напишите администратору, чтобы получить актуальные ставки, доступные программы и порядок работы с МФО.",
+      note:"Реальные предложения МФО доступны только в соответствии с их условиями и порядком согласования.",
+      action:"Запросить актуальные ставки",
+      draft:"Здравствуйте! Подскажите, пожалуйста, актуальные ставки и доступные офферы по МФО."
+    }
+  };
   function offerMatchesHomeCategory(offer,category){
     const filter=categoryFilters[category];
     return Boolean(filter && filter.pattern.test(String(offer?.category||"")+" "+String(offer?.name||"")));
@@ -543,7 +567,12 @@
         continue;
       }
       const count=offers.filter(offer=>offerMatchesHomeCategory(offer,category)).length;
-      node.textContent=count?"Доступно "+count:"Нет предложений";
+      // The Home must not present an empty category as a dead end.
+      // Zero is never replaced with a fictional published offer.
+      node.textContent=count?"Доступно "+count
+        :category==="hr"?"Узнать о работе"
+        :category==="mfo"?"Уточнить ставки"
+        :"Смотреть направление";
     }
   }
   function offerDisplayStage(offer){
@@ -1045,11 +1074,40 @@
     if(manualSort==="payout_desc")offers.sort((a,b)=>(Number(b.payout_rub)||0)-(Number(a.payout_rub)||0));
     else if(manualSort==="name")offers.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ru"));
     // Recent uses the authorized server's original assignment order.
-    text("offer-filter-count","Показано "+offers.length+" из "+manualOffers.length);
-    show("offer-filter-count",true);
+    const direction=manualFilter==="all"?directionGuides[manualCategory]:null;
+    // On a guided HR/MFO landing, the admin action comes before status tools.
+    show("offer-controls",manualOffers.length>0 && !direction);
+    const offersHeading=$("offers-heading");
+    if(offersHeading){
+      offersHeading.firstChild.textContent=manualCategory?"Направление ":"Все ";
+      offersHeading.querySelector("em").firstChild.textContent=manualCategory
+        ?categoryFilters[manualCategory]?.label||"офферы":"офферы";
+    }
+    text("offer-filter-count",direction&&!offers.length
+      ?"В этом направлении пока нет опубликованных офферов — условия можно уточнить ниже."
+      :"Показано "+offers.length+" из "+manualOffers.length);
+    show("offer-filter-count",!(direction&&!offers.length));
     show("participant-category-active",Boolean(manualCategory));
     if(manualCategory)text("participant-category-active-name",categoryFilters[manualCategory]?.label||"");
+    if(direction){
+      const guide=document.createElement("article");guide.className="participant-direction-guide";
+      const eyebrow=document.createElement("span");eyebrow.className="participant-direction-eyebrow";eyebrow.textContent=direction.eyebrow;
+      const title=document.createElement("h2");title.textContent=direction.title;
+      const description=document.createElement("p");description.textContent=direction.description;
+      const note=document.createElement("p");note.className="participant-direction-note";note.textContent=direction.note;
+      const link=document.createElement("a");link.className="btn primary participant-direction-action";
+      link.href="https://t.me/AffiliatesAdmin";link.target="_blank";link.rel="noopener noreferrer";
+      link.dataset.supportLink="";link.dataset.requestDraft=direction.draft;
+      link.textContent=direction.action+" ↗";
+      const hint=document.createElement("details");hint.className="participant-direction-draft";
+      const hintHeading=document.createElement("summary");hintHeading.textContent="Текст обращения к администратору";
+      const hintCopy=document.createElement("p");hintCopy.textContent=direction.draft;
+      hint.append(hintHeading,hintCopy);
+      guide.append(eyebrow,title,description,note,link,hint);
+      root.append(guide);
+    }
     if(!offers.length){
+      if(direction)return;
       offerMessage(manualOffers.length?"По выбранному фильтру пока нет предложений. Сбросьте фильтр или выберите другое направление.":"В каталоге пока нет опубликованных офферов.",manualOffers.length?"filtered":"empty",manualOffers.length?()=>{
         manualFilter="all";
         manualCategory="";

@@ -127,13 +127,17 @@ class HomeBrandPhase2BrowserTests(unittest.TestCase):
             browser = playwright.chromium.launch(headless=True)
             try:
                 page = self.open_page(browser, 390, empty_hr=True)
-                self.assertEqual(page.locator('[data-home-category-count="hr"]').inner_text(), "Нет предложений")
+                self.assertEqual(page.locator('[data-home-category-count="hr"]').inner_text(), "Узнать о работе")
                 self.assertEqual(page.locator('[data-home-category-count="rko"]').inner_text(), "Доступно 1")
                 page.locator('[data-home-category="hr"]').focus()
                 page.keyboard.press("Enter")
                 self.assertTrue(page.locator("#participant-offers-view").is_visible())
                 self.assertTrue(page.locator("#participant-category-active").is_visible())
-                self.assertEqual(page.locator("#offers .offer-item").count(), 0)
+                self.assertEqual(page.locator("#offers .participant-direction-guide").count(), 1)
+                self.assertIn("работе курьером",page.locator("#offers .participant-direction-guide").inner_text())
+                self.assertEqual(page.locator("#offers .participant-offer-detail-button").count(), 0)
+                self.assertEqual(page.locator("#offers .participant-direction-action").get_attribute("href"),
+                                 "https://t.me/AffiliatesAdmin")
                 page.locator("#participant-category-clear").click()
                 self.assertEqual(page.locator("#offers .offer-item").count(), 4)
                 # Public (not personally started) offers have one action:
